@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Venues · AI Research Impacts</title>
+  <meta name="description" content="Yearly papers, submissions, acceptance rates and author statistics for each venue.">
+  <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600&display=swap">
+  <link rel="stylesheet" href="assets/site.css">
+  <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@observablehq/plot@0.6.16/dist/plot.umd.min.js"></script>
+</head>
+<body>
+  <div class="page">
+    <header id="site-header"></header>
+    <main class="window" aria-labelledby="t">
+      <div class="window__bar"><span id="t">Venues, year by year</span></div>
+      <div class="controls">
+        <fieldset class="control-group"><legend>Show</legend><div class="choices" id="metric"></div></fieldset>
+        <fieldset class="control-group"><legend>Axis</legend><div class="choices" id="axis"></div></fieldset>
+      </div>
+      <p class="note" id="metric-note"></p>
+      <div id="panels" class="panels"></div>
+      <details class="table-view"><summary>Show the data as a table</summary><div class="table-wrap" id="table"></div></details>
+    </main>
+    <footer id="site-footer"></footer>
+  </div>
+  <script type="module" src="assets/venues.js"></script>
+</body>
+</html>

@@ -1,4 +1,7 @@
 import {loadAll, buildVenueSeries, buildArxivSeries, indexed} from "./data.js";
+import {renderChrome} from "./common.js";
+
+renderChrome();
 
 const SLOTS = 8;
 const DEFAULT_SELECTION = ["ICLR", "NeurIPS", "ACL", "EMNLP", "CHI", "arxiv:cs"];
@@ -194,7 +197,7 @@ function render() {
     Plot.dot(conf, {x: "date", y: "value", fill: (r) => (r.approximate ? "#f9eeff" : r.color), stroke: (r) => (r.approximate ? r.color : "#f9eeff"), strokeWidth: 2, r: 4.5}),
     Plot.dot(policyMarks, {
       x: "date", y: "value", symbol: "diamond", r: 7, fill: "#ffffff", stroke: "color", strokeWidth: 2,
-      href: (d) => `#${d.anchor}`, title: (d) => `${d.venue} policy (${d.effective}): ${d.policy}`,
+      href: (d) => `policies.html#${d.anchor}`, title: (d) => `${d.venue} policy (${d.effective}): ${d.policy}`,
     }),
     ends.length ? Plot.text(ends, {x: "date", y: "value", text: "label", dx: 8, textAnchor: "start", fontSize: 12, fill: "#222222"}) : null,
     Plot.tip(rows, Plot.pointer({x: "date", y: "value", title: tipText, fontSize: 12})),

@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Policies · AI Research Impacts</title>
+  <meta name="description" content="Policies AI, NLP and HCI venues have adopted in response to the influx of submissions, with their effects where measured.">
+  <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600&display=swap">
+  <link rel="stylesheet" href="assets/site.css">
+  <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@observablehq/plot@0.6.16/dist/plot.umd.min.js"></script>
+</head>
+<body>
+  <div class="page">
+    <header id="site-header"></header>
+    <main class="window" aria-labelledby="t1">
+      <div class="window__bar"><span id="t1">Venue policies over time</span></div>
+      <div class="controls"><fieldset class="control-group"><legend>Category</legend><div class="choices" id="cats"></div></fieldset></div>
+      <div class="legend" id="legend"></div>
+      <div class="chart" id="chart"></div>
+      <p class="note">Each policy is placed at the submission deadline of the first conference it applied to (arXiv's at its announcement date). Click a mark to jump to its card.</p>
+    </main>
+    <section class="window" aria-labelledby="t2">
+      <div class="window__bar"><span id="t2">All policies</span></div>
+      <p class="note">Before-and-after numbers describe what happened; policies often arrive together, so a change can't be credited to one policy.</p>
+      <div class="cards" id="cards"></div>
+    </section>
+    <footer id="site-footer"></footer>
+  </div>
+  <script type="module" src="assets/policies.js"></script>
+</body>
+</html>

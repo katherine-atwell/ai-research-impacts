@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>arXiv · AI Research Impacts</title>
+  <meta name="description" content="Monthly arXiv submissions in computer science and in AI, machine learning, NLP and HCI.">
+  <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600&display=swap">
+  <link rel="stylesheet" href="assets/site.css">
+  <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@observablehq/plot@0.6.16/dist/plot.umd.min.js"></script>
+</head>
+<body>
+  <div class="page">
+    <header id="site-header"></header>
+    <main class="window" aria-labelledby="t1">
+      <div class="window__bar"><span id="t1">New arXiv papers per month</span></div>
+      <div class="controls">
+        <fieldset class="control-group"><legend>Scale</legend><div class="choices" id="scale"></div></fieldset>
+        <fieldset class="control-group"><legend>Smoothing</legend><div class="choices" id="smooth"></div></fieldset>
+        <fieldset class="control-group"><legend>Categories</legend><div class="choices" id="cats"></div></fieldset>
+      </div>
+      <div class="legend" id="legend"></div>
+      <div class="chart" id="chart"></div>
+      <p class="note">A paper counts toward a category if it is listed there as its primary category or as a cross-list, and toward the month its first version was submitted. "All CS" means any cs.* category.</p>
+    </main>
+    <section class="window" aria-labelledby="t2">
+      <div class="window__bar"><span id="t2">Share of all computer science</span></div>
+      <div class="legend" id="legend-share"></div>
+      <div class="chart" id="chart-share"></div>
+      <p class="note">Each category's monthly papers as a share of all cs.* papers, as a 12-month rolling average. Papers can be cross-listed in several categories, so shares can add up to more than 100%.</p>
+      <details class="table-view"><summary>Show the data as a table</summary><div class="table-wrap" id="table"></div></details>
+    </section>
+    <footer id="site-footer"></footer>
+  </div>
+  <script type="module" src="assets/arxiv.js"></script>
+</body>
+</html>

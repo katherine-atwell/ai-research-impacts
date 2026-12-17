@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Peer review · AI Research Impacts</title>
+  <meta name="description" content="Submission outcomes, desk rejections, integrity checks, and research on peer review.">
+  <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600&display=swap">
+  <link rel="stylesheet" href="assets/site.css">
+  <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@observablehq/plot@0.6.16/dist/plot.umd.min.js"></script>
+</head>
+<body>
+  <div class="page">
+    <header id="site-header"></header>
+    <main class="window" aria-labelledby="t1">
+      <div class="window__bar"><span id="t1">ICLR submissions by outcome</span></div>
+      <div class="controls"><fieldset class="control-group"><legend>Show</legend><div class="choices" id="outcome-mode"></div></fieldset></div>
+      <div class="legend" id="legend-outcomes"></div>
+      <div class="chart" id="chart-outcomes"></div>
+      <p class="note">ICLR is the one venue that publishes every submission, including rejected, withdrawn and desk-rejected papers, on OpenReview. Counts are ours, from OpenReview, by final status.</p>
+    </main>
+    <section class="window" aria-labelledby="t2">
+      <div class="window__bar"><span id="t2">Desk rejections</span></div>
+      <div class="legend" id="legend-desk"></div>
+      <div class="chart" id="chart-desk"></div>
+      <p class="note">Desk rejections as a share of submissions, for every venue-year where the venue published a count. Venues count submissions differently (hover for details), and some report desk rejections for only part of their process, so compare venues with care. Venues not shown do not publish desk-rejection counts.</p>
+      <details class="table-view"><summary>Show the data as a table</summary><div class="table-wrap" id="table-desk"></div></details>
+    </section>
+    <section class="window" aria-labelledby="t3">
+      <div class="window__bar"><span id="t3">How venues check for invented references and AI-written reviews</span></div>
+      <p class="note draft">Draft: found by web search and venue reports in December 2026; each entry still needs a final check.</p>
+      <div class="table-wrap" id="integrity"></div>
+    </section>
+    <section class="window" aria-labelledby="t4">
+      <div class="window__bar"><span id="t4">Research on peer review and on how researchers use AI</span></div>
+      <p class="note draft">Draft reading list: found by web search and not yet read in full. Company-authored studies are labelled.</p>
+      <div class="table-wrap" id="studies"></div>
+    </section>
+    <section class="window" aria-labelledby="t5">
+      <div class="window__bar"><span id="t5">Review scores (coming later)</span></div>
+      <p>Average review scores, score spread, review length and reviewer load will appear here for venues whose reviews are public. ICLR publishes reviews for every submission; most other venues only for accepted papers, which would bias averages. Scores won't be averaged across venues, because their scales differ.</p>
+    </section>
+    <footer id="site-footer"></footer>
+  </div>
+  <script type="module" src="assets/peer-review.js"></script>
+</body>
+</html>

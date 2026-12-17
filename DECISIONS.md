@@ -1,0 +1,55 @@
+# Decisions to review
+
+Choices made while building milestone 2 without Kate on December 17, 2026. Each can be changed; none is published (GitHub Pages is off).
+
+## Site structure
+
+1. **Seven pages:** Overview, Venues, arXiv, Peer review, Policies, Publications, Methods, with the same header and navigation (`site/assets/common.js`). The header also links back to katherine-atwell.github.io in the footer rather than as a nav button.
+2. **Plain HTML, CSS and JavaScript, no build tool.** Observable Plot 0.6.16 and d3 7.9.0 load from jsDelivr. `scripts/build_site.sh` copies `site/`, `data/` and `config/` into `_site/`.
+3. **Deploy workflow written but inactive** (`.github/workflows/pages.yml`). It deploys `main` once Pages is turned on, and again after each monthly data update.
+
+## Overview (headline chart)
+
+4. **Default selection:** ICLR, NeurIPS, ACL, EMNLP, CHI and arXiv (all CS). At most 8 series at once; each keeps its color while selected.
+5. **Default view is "relative to first year (= 100)".** The base is each series' first year with data (2020 where available, otherwise noted, e.g. "base 2022" for NeurIPS submissions). Acceptance rate has no relative view.
+6. **Three metrics, not two:** submissions, accepted papers and acceptance rate. Accepted papers was added because it's the only complete series (DBLP covers every year), while official submission counts have gaps.
+7. **Accepted papers come from DBLP; submissions and rates from official figures.** Mixing sources within one series was avoided.
+8. **Releases within 35 days share one numbered marker** (the April–May 2025 Codex and Claude Code releases are marker 4), with a linked key under the chart, instead of rotated labels that collided.
+9. **arXiv lines are straight and thinner** than conference lines, so monthly noise reads as background.
+
+## Venues page
+
+10. **Small multiples, one bar chart per venue**, each on its own y-axis by default with a "same scale for all" option. This avoids needing more than 8 colors.
+11. **Includes AAAI, IJCAI and the Findings series**, with plain-language caveats for AAAI and IJCAI.
+12. **Seven metrics:** accepted papers, submissions, acceptance rate, desk rejections, unique authors, papers per author, and share of papers with a prolific author (5+ papers at the venue that year).
+
+## arXiv page
+
+13. **Default view: papers per month, unsmoothed, all five categories**, with 3- and 12-month averages and a relative view.
+14. **A second chart shows each category's share of all CS** (12-month average). Shares overlap because of cross-listing; the note says so.
+
+## Peer review page
+
+15. **ICLR outcomes as stacked bars** (accepted, rejected, withdrawn, desk-rejected), as counts or shares.
+16. **Desk-rejection rates as dots for every published venue-year**, with lines only between consecutive years so gaps stay visible. Different submission bases are noted on hover; venues are compared with a caution.
+17. **Integrity checks and the reading list on peer review and agentic tools are shown, labelled "Draft"**, from `data/integrity_checks.csv` and `data/studies.csv`. They come from web searches and the PLAN, not yet read in full.
+18. **Review scores section is a placeholder** describing what's planned.
+
+## Policies page
+
+19. **Timeline of policies by venue, colored by category**, linking to cards. Policies are placed at the deadline of the first conference they applied to. **CVPR, ICCV and other venues not in our venue data are placed at October 1 of the previous year**, an estimate.
+20. **Category names** (submission limit, reviewer obligation, LLM use and integrity, AI-assisted review, preprint moderation, submission requirement) were chosen by me.
+
+## Publications page
+
+21. **Kept empty on purpose.** Your reading list (`ai-research-publications.md`) stays private until you've checked the descriptions; the page shows a placeholder. To publish, fill `data/publications.csv` (columns: topic, citation, url, venue, peer_reviewed, covers).
+
+## Methods page
+
+22. **Written from the docs and plan**: sources, definitions, checks, known limits and update schedule.
+
+## Not done yet
+
+- Dark mode: the site uses your website's fixed light-window theme, so there is no dark mode.
+- Mobile layout is responsive but only lightly checked.
+- Later milestones: OpenReview review scores, CSCW, citations, institutions, quality signals, detector false positives, career stage.

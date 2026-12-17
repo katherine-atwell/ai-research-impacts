@@ -14,16 +14,7 @@
 </head>
 <body>
   <div class="page">
-    <header class="window site-header">
-      <div>
-        <p class="site-title"><a href="./">AI Research Impacts</a></p>
-        <p class="site-tagline">How research output and peer review in AI, NLP and HCI have changed since generative AI</p>
-      </div>
-      <nav class="nav" aria-label="Pages">
-        <a class="button" href="./" aria-current="page">Overview</a>
-        <a class="button" href="https://katherine-atwell.github.io/">Katherine Atwell</a>
-      </nav>
-    </header>
+    <header id="site-header"></header>
 
     <main class="window" aria-labelledby="chart-title">
       <div class="window__bar"><span id="chart-title">Research output over time</span></div>
@@ -60,10 +51,7 @@
       <div class="cards" id="policies"></div>
     </section>
 
-    <footer class="footer">
-      Data: DBLP, arXiv, OpenReview, and the venues' own published figures. Charts show timing, not cause.
-      Code and data on <a href="https://github.com/katherine-atwell/ai-research-impacts">GitHub</a>.
-    </footer>
+    <footer id="site-footer"></footer>
   </div>
   <script type="module" src="assets/overview.js"></script>
 </body>

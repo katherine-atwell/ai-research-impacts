@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Methods · AI Research Impacts</title>
+  <meta name="description" content="Sources, definitions and caveats behind the dashboard.">
+  <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600&display=swap">
+  <link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+  <div class="page">
+    <header id="site-header"></header>
+    <main class="window prose" aria-labelledby="t1">
+      <div class="window__bar"><span id="t1">Methods</span></div>
+      <h2>What this dashboard shows</h2>
+      <p>How the volume of research and the pressure on peer review have changed since late 2022 at major AI, NLP and HCI venues and on arXiv, and what venues have done in response. Data start in 2020. The charts describe trends; they don't show that AI caused them. Growth began before ChatGPT, and many things changed at once.</p>
+
+      <h2>Sources</h2>
+      <table class="data prose-table">
+        <thead><tr><th scope="col">Source</th><th scope="col">What we take</th><th scope="col">How</th></tr></thead>
+        <tbody>
+          <tr><td><a href="https://dblp.org/">DBLP</a></td><td>Main-track papers and author lists per venue and year</td><td>Monthly full XML dump. Main track identified per venue (see below)</td></tr>
+          <tr><td>Venues' own reports</td><td>Submissions, acceptances, desk rejections, deadlines</td><td>Program chairs' messages in proceedings front matter, venue blogs, fact sheets and calls for papers, entered by hand with a source link on every row</td></tr>
+          <tr><td><a href="https://openreview.net/">OpenReview</a></td><td>ICLR submissions by final status</td><td>Official API, run locally with the author's account. Metadata is CC0</td></tr>
+          <tr><td><a href="https://arxiv.org/">arXiv</a></td><td>New papers per month per category</td><td>arXiv API; a paper counts toward a category if listed there as primary or cross-list, and toward the month of its first version</td></tr>
+        </tbody>
+      </table>
+      <p>Community compilations such as <a href="https://csconfstats.xoveexu.com/">csconfstats</a> were used to find official sources and to cross-check counts, never as the source of a number.</p>
+
+      <h2>Definitions</h2>
+      <ul>
+        <li><strong>Main track.</strong> Findings, workshops, demos, extended abstracts and position papers are excluded (Findings appear as their own series). NeurIPS excludes its Datasets and Benchmarks track.</li>
+        <li><strong>Submissions.</strong> Each venue's own figure. Venues count differently: all papers received, papers sent to review (after desk rejections and withdrawals), or, for ACL venues since ACL Rolling Review began in 2022, ARR submissions that chose or could go to the venue. Every figure records which basis it uses, shown on hover.</li>
+        <li><strong>Acceptance rate.</strong> Official accepted ÷ official submissions, only where the venue published both.</li>
+        <li><strong>Timing.</strong> Each conference-year is placed at its main submission deadline, not the conference date, so it lines up with model releases. ACL Rolling Review cycles are placed mid-month.</li>
+        <li><strong>Prolific author.</strong> An author with 5 or more papers at the same venue in the same year, using DBLP's disambiguated names.</li>
+      </ul>
+
+      <h2>Checks</h2>
+      <p>DBLP's accepted counts were compared with official main-track figures for every venue-year. They agree within about 1% for NeurIPS, ICML, ICLR, ACL, EMNLP, NAACL, CHI and UIST. ICLR's OpenReview counts agree with DBLP within one paper every year. Every acceptance rate we compute was compared with the rate the program chairs printed.</p>
+
+      <h2>Known limits</h2>
+      <ul>
+        <li><strong>AAAI and IJCAI</strong> rarely publish official totals, and DBLP's volumes include their other tracks (about 5–14% too many papers for AAAI and 23–36% for IJCAI, varying by year). They appear on the Venues page with that caveat, not in the headline chart.</li>
+        <li><strong>CSCW</strong> isn't included yet: it publishes in several journal issues a year shared with other venues, which have to be matched to CSCW by hand.</li>
+        <li><strong>Missing years</strong> are left blank and never estimated. Some venues published no totals for some years.</li>
+        <li><strong>Policies</strong> often arrive together, so a change after one can't be credited to it. Where a policy lists a measured effect, the source is given.</li>
+        <li>Bibliometric changes can be artifacts of database or venue changes. Treny Ortega 2026, "<a href="https://arxiv.org/abs/2612.11827">Five measurement traps that can manufacture an AI era in bibliometric data</a>," is the checklist we use.</li>
+      </ul>
+
+      <h2>Updates</h2>
+      <p>A GitHub Action refreshes arXiv and DBLP data on the 3rd of each month. Venue figures, policies and OpenReview counts are updated by hand after each conference. Every data file records when and where it came from; the code and data are on <a href="https://github.com/katherine-atwell/ai-research-impacts">GitHub</a>.</p>
+    </main>
+    <footer id="site-footer"></footer>
+  </div>
+  <script type="module">
+    import {renderChrome} from "./assets/common.js";
+    renderChrome();
+  </script>
+</body>
+</html>

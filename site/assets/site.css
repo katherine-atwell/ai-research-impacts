@@ -219,8 +219,13 @@ table.data th, table.data td {
   padding: 4px 10px;
   border-bottom: 1px solid var(--bevel-dark);
   text-align: right;
+  vertical-align: top;
   white-space: nowrap;
 }
+
+/* Tables of text (integrity checks, studies) wrap and align left */
+#integrity table.data td, #studies table.data td { white-space: normal; text-align: left; min-width: 140px; }
+#integrity table.data th, #studies table.data th { text-align: left; }
 
 table.data th:first-child, table.data td:first-child { text-align: left; }
 
@@ -264,3 +269,22 @@ table.data th:first-child, table.data td:first-child { text-align: left; }
   position: absolute; width: 1px; height: 1px; overflow: hidden;
   clip: rect(0 0 0 0); white-space: nowrap;
 }
+
+/* Small-multiple panels */
+
+.panel-group { margin: 20px 0 8px; font-size: 15px; color: var(--heading); }
+.panel-group:first-child { margin-top: 4px; }
+.panel-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+.panel { margin: 0; padding: 10px 12px; background: #ffffff; border: 2px solid var(--line); border-radius: 8px; min-width: 0; }
+.panel figcaption { font-size: 14px; color: var(--heading); }
+.panel svg { max-width: 100%; height: auto; }
+.panel .note { margin-top: 4px; }
+.caveat { border-left: 3px solid var(--bar); padding-left: 8px; }
+.draft { border-left: 3px solid var(--series-4); padding-left: 8px; }
+
+/* Prose pages */
+.prose h2 { font-size: 17px; margin: 22px 0 6px; color: var(--heading); }
+.prose h2:first-of-type { margin-top: 0; }
+.prose ul { padding-left: 20px; }
+.prose li { margin-bottom: 6px; }
+.prose-table td, .prose-table th { white-space: normal !important; text-align: left !important; }
