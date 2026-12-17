@@ -1,3 +1,4 @@
 -r requirements.txt
 # Local-only: OpenReview needs your own login, so it never runs in CI
 openreview-py
+pypdf
