@@ -74,7 +74,7 @@ The website's Side Projects card links here once the site is live.
 
 ### Headline chart (Overview page)
 
-- **One time-series chart** with a venue picker: any mix of conferences and arXiv categories, grouped as AI, NLP, HCI and arXiv.
+- **One time-series chart** with a venue picker: any mix of conferences and arXiv categories, grouped as AI, NLP, HCI and arXiv. AAAI and IJCAI are left out of this chart (decided December 17, 2026): their DBLP counts include other tracks and they rarely publish official totals, so they appear only on the Venues page with that caveat.
 - **Metric toggle:** submission volume or acceptance rate. arXiv has no acceptance rate, so arXiv series are greyed out in that view.
 - **Comparable scales:** a "relative to 2020" option (2020 = 100) so a venue with 30,000 submissions and one with 3,000 can share an axis. arXiv is monthly and conferences yearly; both appear, with conferences drawn as points.
 - **Timed by submission deadline:** each conference-year is placed at its main submission deadline, not the conference date, so it lines up correctly with events. This needs a `deadline` column in `venue_stats.csv`.

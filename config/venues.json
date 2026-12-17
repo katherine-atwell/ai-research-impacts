@@ -1,5 +1,5 @@
 {
-  "_doc": "How each venue's main track is identified in the DBLP dump. A record counts if its key starts with key_prefix, its year is in range, its booktitle is in booktitles, and (if set) one of its links matches ee_include and none match ee_exclude. min_pages drops short abstracts where page ranges are given. See docs/venues.md.",
+  "_doc": "How each venue's main track is identified in the DBLP dump. A record counts if its key starts with key_prefix, its year is in range, its booktitle is in booktitles, and (if set) one of its links matches ee_include and none match ee_exclude. min_pages drops short abstracts where page ranges are given. See docs/venues.md. headline: false keeps a venue out of the Overview chart (shown on the Venues page with its caveat).",
   "first_year": 2020,
   "venues": {
     "NeurIPS": {
@@ -35,7 +35,9 @@
         "AAAI"
       ],
       "min_pages": 4,
-      "note": "DBLP's AAAI volumes mix tracks; records under 4 pages (student abstracts, demos) are dropped."
+      "note": "DBLP's AAAI volumes mix tracks; records under 4 pages (student abstracts, demos) are dropped.",
+      "headline": false,
+      "caveat": "DBLP counts include some non-main-track papers (about 5-14% too high for AAAI, 23-36% for IJCAI, varying by year); shown on the Venues page only, not in the headline chart. See docs/venues.md."
     },
     "IJCAI": {
       "group": "AI",
@@ -45,7 +47,9 @@
         "IJCAI/ECAI",
         "IJCAI-PRICAI"
       ],
-      "note": "DBLP's IJCAI volumes include survey and other tracks; counts are approximate."
+      "note": "DBLP's IJCAI volumes include survey and other tracks; counts are approximate.",
+      "headline": false,
+      "caveat": "DBLP counts include some non-main-track papers (about 5-14% too high for AAAI, 23-36% for IJCAI, varying by year); shown on the Venues page only, not in the headline chart. See docs/venues.md."
     },
     "ACL": {
       "group": "NLP",
