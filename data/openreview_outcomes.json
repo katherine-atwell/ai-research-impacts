@@ -1,0 +1,58 @@
+{
+ "source": "OpenReview API v2 (api2.openreview.net); metadata CC0",
+ "definition": "Public submissions by final status. 'total' includes withdrawn and desk-rejected papers.",
+ "fetched_at": "2026-12-17T18:56:20+00:00",
+ "venues": {
+  "ICLR": {
+   "2020": {
+    "accepted": 687,
+    "rejected": 1526,
+    "withdrawn": 369,
+    "desk_rejected": 12,
+    "total": 2594
+   },
+   "2021": {
+    "accepted": 859,
+    "rejected": 1735,
+    "withdrawn": 403,
+    "desk_rejected": 17,
+    "total": 3014
+   },
+   "2022": {
+    "accepted": 1094,
+    "rejected": 1523,
+    "withdrawn": 779,
+    "desk_rejected": 26,
+    "total": 3422
+   },
+   "2023": {
+    "accepted": 1573,
+    "rejected": 2219,
+    "withdrawn": 1145,
+    "desk_rejected": 18,
+    "total": 4955
+   },
+   "2024": {
+    "withdrawn": 1661,
+    "accepted": 2260,
+    "rejected": 3430,
+    "desk_rejected": 53,
+    "total": 7404
+   },
+   "2025": {
+    "rejected": 4907,
+    "withdrawn": 2992,
+    "accepted": 3703,
+    "desk_rejected": 70,
+    "total": 11672
+   },
+   "2026": {
+    "accepted": 5351,
+    "withdrawn": 5210,
+    "rejected": 8345,
+    "desk_rejected": 908,
+    "total": 19814
+   }
+  }
+ }
+}

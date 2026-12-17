@@ -79,10 +79,13 @@ The website's Side Projects card links here once the site is live.
 - **Comparable scales:** a "relative to 2020" option (2020 = 100) so a venue with 30,000 submissions and one with 3,000 can share an axis. arXiv is monthly and conferences yearly; both appear, with conferences drawn as points.
 - **Timed by submission deadline:** each conference-year is placed at its main submission deadline, not the conference date, so it lines up correctly with events. This needs a `deadline` column in `venue_stats.csv`.
 - **Event markers:** vertical lines for notable releases, kept in `data/events.csv` (date, label, source link) so they can be edited without touching code. Candidates, each to be checked against the company's own announcement before publishing: ChatGPT (Nov 30, 2022), GPT-4 (Mar 2023), Claude 3 (Mar 2024), Claude Code research preview (Feb 2025), OpenAI's Codex coding agent (2025; distinct from the 2021 Codex model), and other major model releases. Markers show timing, not cause.
+- **Policy markers:** policies from `data/policies.csv` also appear on the timeline, styled differently from release markers (for example, a small flag on the venue's line rather than a full-height line). Only policies of the venues currently selected are shown, so picking ICLR shows ICLR's submission cap and LLM rules at the deadlines where they took effect. Clicking a marker opens its policy card. Both marker types can be switched on and off.
 
 ### Peer review section
 
 A separate page, not the headline: average review score, score spread, review length, reviews per paper, and reviewer load, per venue and year. Only for venues whose reviews are public. ICLR publishes reviews for all submissions; most other venues only for accepted papers, which would bias averages, so those are marked or left out. Scores are never averaged across venues, because scales differ (and some changed over time); each chart states its venue's scale. This page also holds the integrity-check table and the researcher surveys on peer review.
+
+**Desk rejections** get their own chart here, not in the headline toggle. ICLR is a full yearly series from OpenReview (2020–2026). CHI, CVPR, AAAI, ACL and possibly IJCAI appear as labelled points for the years their chairs published numbers. Each point says what the venue counted (for example, ACL 2026's cases were caught at camera-ready, after acceptance), and venues that don't publish desk rejections are listed as such.
 
 ## 5. Policies and their effectiveness
 
@@ -125,6 +128,20 @@ Tools and methods to describe, with what each checks against and its known error
 
 Still to look for: what ARR, NeurIPS 2026, ICML and CHI use, and any published accuracy figures from the venues themselves.
 
+### Researchers' use of agentic tools (reading-list topic)
+
+Found by web search on December 17, 2026; not read in full. Much of the survey evidence comes from AI companies, which should be labelled.
+
+| Study | What it covers |
+|---|---|
+| Anthropic, "Coding agents in the social sciences" ([overview](https://www.anthropic.com/research/coding-agents-social-sciences), [working paper](https://www.anthropic.com/research/working-papers/2026-03/coding-agents-in-the-social-sciences.pdf), [trial](https://www.anthropic.com/research/social-science-rct)) | survey of social scientists (sample sizes differ between sources) and a randomized trial giving 400 non-users Claude Code; company research |
+| OpenAI, "Research acceleration: the jagged frontier" ([post](https://openai.com/index/research-acceleration-jagged-frontier/)) | survey of 101 OpenAI research staff; company research |
+| "Integrating AI Coding Agents Into Scientific Research" ([arXiv 2611.23334](https://arxiv.org/abs/2611.23334)) | physical sciences; bottleneck shifts from writing code to checking it |
+| Argonne National Laboratory, CHI 2025 ([arXiv 2501.16577](https://arxiv.org/abs/2501.16577)) | surveys, interviews and usage logs of an internal generative AI tool |
+| Atlas ([arXiv 2610.30548](https://arxiv.org/abs/2610.30548)) | interviews with 12 researchers about long-running agent tasks |
+| "Shared Understanding in Human-AI Teams" ([arXiv 2611.27746](https://arxiv.org/abs/2611.27746)) | one team's move to an agent workflow |
+| O'Brien 2025 (CHI), already in the reading list | how scientists use and check AI-written code |
+
 ### Researcher views on peer review
 
 A topic for the Publications page, and possibly a chart where results can be compared: how CS researchers feel about peer review, not just how they use AI. Found by web search on December 17, 2026; none read in full yet, and peer-review status needs checking.
@@ -160,6 +177,7 @@ Still to look for: NeurIPS or ICML author and reviewer surveys, and ACL's own co
 ## 7b. Later additions (after the initial site)
 
 - **Paper-quality signals:** venue-reported counts of invented references and desk rejections (tables); outside audits such as GPTZero's NeurIPS 2025 scan, labelled as such; peer-reviewed estimates of AI-written text over time, charted as estimates; retractions and corrections from Crossref (which now includes the Retraction Watch database). Possibly our own yearly check of ACL Anthology references against Crossref, OpenAlex and Semantic Scholar, with every hit confirmed by hand and results shown as estimates.
+- **Detector false positives:** run AI-text detectors (open-source and commercial, where terms allow) on papers written before late 2022, which serve as a mostly human-written baseline, to estimate each detector's false-positive rate by venue, field and year. Caveats to state: some pre-2022 text was edited with grammar or translation tools, or written with early models (GPT-2, GPT-3), so the baseline is "mostly", not "entirely", human; and detectors may have been trained on these same papers, which would make them look better than they are. Non-native English writing is a known source of false positives, so results should be broken down where possible. This also tells readers how much to trust detector-based estimates elsewhere on the site.
 - **Citations:** median citations per paper by venue and year, from OpenAlex or Semantic Scholar. Google Scholar has no data API and its terms prohibit automated collection, so it isn't used.
 - **Institutions:** for each venue-year, the share of authors with no institution listed, academic, big tech, and other companies, from OpenAlex affiliations (typed via ROR). "Big tech" needs our own published list of organizations; startups can't be identified reliably, so they fall under "other companies". Missing affiliations partly reflect OpenAlex's coverage, which the chart will say.
 
