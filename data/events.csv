@@ -1,0 +1,7 @@
+date,label,kind,source_url,status
+2022-11-30,ChatGPT released,assistant,https://openai.com/index/chatgpt/,verify: official date not confirmed in search; widely reported as Nov 30 2022
+2023-03-14,GPT-4 released,model,https://openai.com/index/gpt-4/,confirmed: OpenAI page dated Mar 14 2023
+2025-02-24,Claude Code research preview,coding agent,https://www.anthropic.com/news/claude-3-7-sonnet,confirmed: announced with Claude 3.7 Sonnet
+2025-04-16,OpenAI Codex CLI released,coding agent,https://techcrunch.com/2025/04/16/openai-debuts-codex-cli-an-open-source-coding-tool-for-terminals,confirmed: TechCrunch Apr 16 2025 (Product Hunt lists Apr 17)
+2025-05-16,OpenAI Codex agent released,coding agent,https://openai.com/index/introducing-codex/,confirmed: OpenAI post dated May 16 2025
+2025-05-22,Claude Code generally available,coding agent,https://www.anthropic.com/news/claude-4,confirmed: announced with Claude 4 on May 22 2025

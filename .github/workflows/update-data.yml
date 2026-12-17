@@ -1,0 +1,47 @@
+name: Update data
+
+on:
+  schedule:
+    - cron: "0 6 3 * *"  # 06:00 UTC on the 3rd of each month
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-data
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - name: arXiv monthly counts
+        run: python -u scripts/fetch_arxiv.py
+
+      - name: Download DBLP
+        run: |
+          mkdir -p raw
+          curl -sSf -o raw/dblp.dtd https://dblp.org/xml/dblp.dtd
+          curl -sSf -o raw/dblp.xml.gz https://dblp.org/xml/dblp.xml.gz
+
+      - name: Venue counts from DBLP
+        run: python -u scripts/build_venues.py raw/dblp.xml.gz
+
+      - name: Commit changed data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/
+          git diff --cached --quiet || git commit -m "Update data $(date -u +%Y-%m-%d)"
+          git push

@@ -1,0 +1,642 @@
+{
+ "source": "DBLP XML dump (dblp.org/xml/dblp.xml.gz)",
+ "definitions": {
+  "papers": "main-track papers in DBLP, per config/venues.json",
+  "share_papers_with_prolific_author": "share of papers with at least one author who has 5+ papers at the same venue that year (DBLP's disambiguated author names)"
+ },
+ "built_at": "2026-12-17T17:31:36+00:00",
+ "venues": {
+  "AAAI": {
+   "group": "AI",
+   "years": {
+    "2020": {
+     "papers": 1686,
+     "unique_authors": 6063,
+     "mean_authors_per_paper": 4.43,
+     "mean_papers_per_author": 1.231,
+     "share_papers_with_prolific_author": 0.0937
+    },
+    "2021": {
+     "papers": 1785,
+     "unique_authors": 6357,
+     "mean_authors_per_paper": 4.34,
+     "mean_papers_per_author": 1.219,
+     "share_papers_with_prolific_author": 0.1036
+    },
+    "2022": {
+     "papers": 1452,
+     "unique_authors": 5661,
+     "mean_authors_per_paper": 4.44,
+     "mean_papers_per_author": 1.139,
+     "share_papers_with_prolific_author": 0.0138
+    },
+    "2023": {
+     "papers": 1842,
+     "unique_authors": 7513,
+     "mean_authors_per_paper": 4.78,
+     "mean_papers_per_author": 1.173,
+     "share_papers_with_prolific_author": 0.0494
+    },
+    "2024": {
+     "papers": 2660,
+     "unique_authors": 10753,
+     "mean_authors_per_paper": 4.92,
+     "mean_papers_per_author": 1.217,
+     "share_papers_with_prolific_author": 0.0872
+    },
+    "2025": {
+     "papers": 3294,
+     "unique_authors": 13932,
+     "mean_authors_per_paper": 5.26,
+     "mean_papers_per_author": 1.243,
+     "share_papers_with_prolific_author": 0.1114
+    },
+    "2026": {
+     "papers": 4638,
+     "unique_authors": 20626,
+     "mean_authors_per_paper": 5.63,
+     "mean_papers_per_author": 1.266,
+     "share_papers_with_prolific_author": 0.1223
+    }
+   }
+  },
+  "ACL": {
+   "group": "NLP",
+   "years": {
+    "2020": {
+     "papers": 778,
+     "unique_authors": 2532,
+     "mean_authors_per_paper": 4.27,
+     "mean_papers_per_author": 1.311,
+     "share_papers_with_prolific_author": 0.1967
+    },
+    "2021": {
+     "papers": 710,
+     "unique_authors": 2546,
+     "mean_authors_per_paper": 4.65,
+     "mean_papers_per_author": 1.297,
+     "share_papers_with_prolific_author": 0.2338
+    },
+    "2022": {
+     "papers": 700,
+     "unique_authors": 2528,
+     "mean_authors_per_paper": 4.64,
+     "mean_papers_per_author": 1.286,
+     "share_papers_with_prolific_author": 0.2386
+    },
+    "2023": {
+     "papers": 1074,
+     "unique_authors": 4160,
+     "mean_authors_per_paper": 5.19,
+     "mean_papers_per_author": 1.34,
+     "share_papers_with_prolific_author": 0.2709
+    },
+    "2024": {
+     "papers": 932,
+     "unique_authors": 4276,
+     "mean_authors_per_paper": 5.92,
+     "mean_papers_per_author": 1.291,
+     "share_papers_with_prolific_author": 0.2361
+    },
+    "2025": {
+     "papers": 1699,
+     "unique_authors": 8222,
+     "mean_authors_per_paper": 6.38,
+     "mean_papers_per_author": 1.319,
+     "share_papers_with_prolific_author": 0.3084
+    },
+    "2026": {
+     "papers": 2296,
+     "unique_authors": 11551,
+     "mean_authors_per_paper": 6.63,
+     "mean_papers_per_author": 1.318,
+     "share_papers_with_prolific_author": 0.2496
+    }
+   }
+  },
+  "ACL Findings": {
+   "group": "NLP (Findings)",
+   "years": {
+    "2021": {
+     "papers": 457,
+     "unique_authors": 1771,
+     "mean_authors_per_paper": 4.5,
+     "mean_papers_per_author": 1.162,
+     "share_papers_with_prolific_author": 0.1007
+    },
+    "2022": {
+     "papers": 331,
+     "unique_authors": 1379,
+     "mean_authors_per_paper": 4.81,
+     "mean_papers_per_author": 1.154,
+     "share_papers_with_prolific_author": 0.0785
+    },
+    "2023": {
+     "papers": 901,
+     "unique_authors": 3581,
+     "mean_authors_per_paper": 4.93,
+     "mean_papers_per_author": 1.241,
+     "share_papers_with_prolific_author": 0.1798
+    },
+    "2024": {
+     "papers": 975,
+     "unique_authors": 4420,
+     "mean_authors_per_paper": 5.59,
+     "mean_papers_per_author": 1.234,
+     "share_papers_with_prolific_author": 0.1867
+    },
+    "2025": {
+     "papers": 1387,
+     "unique_authors": 6796,
+     "mean_authors_per_paper": 5.95,
+     "mean_papers_per_author": 1.215,
+     "share_papers_with_prolific_author": 0.1204
+    },
+    "2026": {
+     "papers": 2163,
+     "unique_authors": 10564,
+     "mean_authors_per_paper": 6.16,
+     "mean_papers_per_author": 1.262,
+     "share_papers_with_prolific_author": 0.1937
+    }
+   }
+  },
+  "CHI": {
+   "group": "HCI",
+   "years": {
+    "2020": {
+     "papers": 758,
+     "unique_authors": 2928,
+     "mean_authors_per_paper": 4.69,
+     "mean_papers_per_author": 1.215,
+     "share_papers_with_prolific_author": 0.1069
+    },
+    "2021": {
+     "papers": 745,
+     "unique_authors": 2794,
+     "mean_authors_per_paper": 4.64,
+     "mean_papers_per_author": 1.238,
+     "share_papers_with_prolific_author": 0.1208
+    },
+    "2022": {
+     "papers": 637,
+     "unique_authors": 2499,
+     "mean_authors_per_paper": 4.67,
+     "mean_papers_per_author": 1.19,
+     "share_papers_with_prolific_author": 0.0659
+    },
+    "2023": {
+     "papers": 879,
+     "unique_authors": 3450,
+     "mean_authors_per_paper": 4.91,
+     "mean_papers_per_author": 1.25,
+     "share_papers_with_prolific_author": 0.1411
+    },
+    "2024": {
+     "papers": 1057,
+     "unique_authors": 4374,
+     "mean_authors_per_paper": 5.17,
+     "mean_papers_per_author": 1.25,
+     "share_papers_with_prolific_author": 0.1911
+    },
+    "2025": {
+     "papers": 1249,
+     "unique_authors": 4908,
+     "mean_authors_per_paper": 4.96,
+     "mean_papers_per_author": 1.263,
+     "share_papers_with_prolific_author": 0.1737
+    },
+    "2026": {
+     "papers": 1702,
+     "unique_authors": 6669,
+     "mean_authors_per_paper": 5.08,
+     "mean_papers_per_author": 1.296,
+     "share_papers_with_prolific_author": 0.245
+    }
+   }
+  },
+  "EMNLP": {
+   "group": "NLP",
+   "years": {
+    "2020": {
+     "papers": 752,
+     "unique_authors": 2474,
+     "mean_authors_per_paper": 4.35,
+     "mean_papers_per_author": 1.321,
+     "share_papers_with_prolific_author": 0.2566
+    },
+    "2021": {
+     "papers": 847,
+     "unique_authors": 3016,
+     "mean_authors_per_paper": 4.49,
+     "mean_papers_per_author": 1.261,
+     "share_papers_with_prolific_author": 0.2161
+    },
+    "2022": {
+     "papers": 828,
+     "unique_authors": 3205,
+     "mean_authors_per_paper": 5.03,
+     "mean_papers_per_author": 1.299,
+     "share_papers_with_prolific_author": 0.2367
+    },
+    "2023": {
+     "papers": 1047,
+     "unique_authors": 4172,
+     "mean_authors_per_paper": 4.99,
+     "mean_papers_per_author": 1.253,
+     "share_papers_with_prolific_author": 0.1509
+    },
+    "2024": {
+     "papers": 1268,
+     "unique_authors": 5542,
+     "mean_authors_per_paper": 5.4,
+     "mean_papers_per_author": 1.236,
+     "share_papers_with_prolific_author": 0.1806
+    },
+    "2025": {
+     "papers": 1809,
+     "unique_authors": 8371,
+     "mean_authors_per_paper": 5.63,
+     "mean_papers_per_author": 1.217,
+     "share_papers_with_prolific_author": 0.1382
+    },
+    "2026": {
+     "papers": 2704,
+     "unique_authors": 13130,
+     "mean_authors_per_paper": 6.13,
+     "mean_papers_per_author": 1.262,
+     "share_papers_with_prolific_author": 0.1605
+    }
+   }
+  },
+  "EMNLP Findings": {
+   "group": "NLP (Findings)",
+   "years": {
+    "2020": {
+     "papers": 447,
+     "unique_authors": 1738,
+     "mean_authors_per_paper": 4.49,
+     "mean_papers_per_author": 1.155,
+     "share_papers_with_prolific_author": 0.0716
+    },
+    "2021": {
+     "papers": 424,
+     "unique_authors": 1622,
+     "mean_authors_per_paper": 4.33,
+     "mean_papers_per_author": 1.133,
+     "share_papers_with_prolific_author": 0.0118
+    },
+    "2022": {
+     "papers": 546,
+     "unique_authors": 2233,
+     "mean_authors_per_paper": 4.85,
+     "mean_papers_per_author": 1.185,
+     "share_papers_with_prolific_author": 0.1062
+    },
+    "2023": {
+     "papers": 1060,
+     "unique_authors": 4220,
+     "mean_authors_per_paper": 4.9,
+     "mean_papers_per_author": 1.23,
+     "share_papers_with_prolific_author": 0.1321
+    },
+    "2024": {
+     "papers": 1003,
+     "unique_authors": 4534,
+     "mean_authors_per_paper": 5.29,
+     "mean_papers_per_author": 1.17,
+     "share_papers_with_prolific_author": 0.0588
+    },
+    "2025": {
+     "papers": 1405,
+     "unique_authors": 6706,
+     "mean_authors_per_paper": 5.62,
+     "mean_papers_per_author": 1.177,
+     "share_papers_with_prolific_author": 0.0733
+    },
+    "2026": {
+     "papers": 2478,
+     "unique_authors": 11861,
+     "mean_authors_per_paper": 5.85,
+     "mean_papers_per_author": 1.223,
+     "share_papers_with_prolific_author": 0.1449
+    }
+   }
+  },
+  "ICLR": {
+   "group": "AI",
+   "years": {
+    "2020": {
+     "papers": 687,
+     "unique_authors": 2549,
+     "mean_authors_per_paper": 4.43,
+     "mean_papers_per_author": 1.195,
+     "share_papers_with_prolific_author": 0.1194
+    },
+    "2021": {
+     "papers": 860,
+     "unique_authors": 3142,
+     "mean_authors_per_paper": 4.46,
+     "mean_papers_per_author": 1.221,
+     "share_papers_with_prolific_author": 0.1814
+    },
+    "2022": {
+     "papers": 1094,
+     "unique_authors": 4151,
+     "mean_authors_per_paper": 4.68,
+     "mean_papers_per_author": 1.232,
+     "share_papers_with_prolific_author": 0.1618
+    },
+    "2023": {
+     "papers": 1573,
+     "unique_authors": 6055,
+     "mean_authors_per_paper": 4.83,
+     "mean_papers_per_author": 1.254,
+     "share_papers_with_prolific_author": 0.1799
+    },
+    "2024": {
+     "papers": 2260,
+     "unique_authors": 9252,
+     "mean_authors_per_paper": 5.31,
+     "mean_papers_per_author": 1.297,
+     "share_papers_with_prolific_author": 0.2504
+    },
+    "2025": {
+     "papers": 3704,
+     "unique_authors": 15652,
+     "mean_authors_per_paper": 5.68,
+     "mean_papers_per_author": 1.343,
+     "share_papers_with_prolific_author": 0.3197
+    },
+    "2026": {
+     "papers": 5351,
+     "unique_authors": 24080,
+     "mean_authors_per_paper": 6.3,
+     "mean_papers_per_author": 1.399,
+     "share_papers_with_prolific_author": 0.3487
+    }
+   }
+  },
+  "ICML": {
+   "group": "AI",
+   "years": {
+    "2020": {
+     "papers": 1085,
+     "unique_authors": 3429,
+     "mean_authors_per_paper": 3.89,
+     "mean_papers_per_author": 1.232,
+     "share_papers_with_prolific_author": 0.1373
+    },
+    "2021": {
+     "papers": 1183,
+     "unique_authors": 3900,
+     "mean_authors_per_paper": 4.1,
+     "mean_papers_per_author": 1.242,
+     "share_papers_with_prolific_author": 0.1386
+    },
+    "2022": {
+     "papers": 1234,
+     "unique_authors": 4389,
+     "mean_authors_per_paper": 4.36,
+     "mean_papers_per_author": 1.226,
+     "share_papers_with_prolific_author": 0.1459
+    },
+    "2023": {
+     "papers": 1828,
+     "unique_authors": 6519,
+     "mean_authors_per_paper": 4.44,
+     "mean_papers_per_author": 1.246,
+     "share_papers_with_prolific_author": 0.1379
+    },
+    "2024": {
+     "papers": 2610,
+     "unique_authors": 10112,
+     "mean_authors_per_paper": 5.0,
+     "mean_papers_per_author": 1.291,
+     "share_papers_with_prolific_author": 0.2215
+    },
+    "2025": {
+     "papers": 3257,
+     "unique_authors": 13529,
+     "mean_authors_per_paper": 5.26,
+     "mean_papers_per_author": 1.266,
+     "share_papers_with_prolific_author": 0.1793
+    }
+   }
+  },
+  "IJCAI": {
+   "group": "AI",
+   "years": {
+    "2020": {
+     "papers": 778,
+     "unique_authors": 2925,
+     "mean_authors_per_paper": 4.23,
+     "mean_papers_per_author": 1.126,
+     "share_papers_with_prolific_author": 0.0129
+    },
+    "2021": {
+     "papers": 721,
+     "unique_authors": 2670,
+     "mean_authors_per_paper": 4.18,
+     "mean_papers_per_author": 1.13,
+     "share_papers_with_prolific_author": 0.0305
+    },
+    "2022": {
+     "papers": 863,
+     "unique_authors": 3432,
+     "mean_authors_per_paper": 4.38,
+     "mean_papers_per_author": 1.102,
+     "share_papers_with_prolific_author": 0.007
+    },
+    "2023": {
+     "papers": 846,
+     "unique_authors": 3404,
+     "mean_authors_per_paper": 4.47,
+     "mean_papers_per_author": 1.112,
+     "share_papers_with_prolific_author": 0.0
+    },
+    "2024": {
+     "papers": 1048,
+     "unique_authors": 4459,
+     "mean_authors_per_paper": 4.89,
+     "mean_papers_per_author": 1.15,
+     "share_papers_with_prolific_author": 0.0496
+    },
+    "2025": {
+     "papers": 1280,
+     "unique_authors": 5516,
+     "mean_authors_per_paper": 5.17,
+     "mean_papers_per_author": 1.199,
+     "share_papers_with_prolific_author": 0.0984
+    },
+    "2026": {
+     "papers": 972,
+     "unique_authors": 4479,
+     "mean_authors_per_paper": 5.02,
+     "mean_papers_per_author": 1.089,
+     "share_papers_with_prolific_author": 0.0113
+    }
+   }
+  },
+  "NAACL": {
+   "group": "NLP",
+   "years": {
+    "2021": {
+     "papers": 476,
+     "unique_authors": 1716,
+     "mean_authors_per_paper": 4.32,
+     "mean_papers_per_author": 1.198,
+     "share_papers_with_prolific_author": 0.0861
+    },
+    "2022": {
+     "papers": 442,
+     "unique_authors": 1750,
+     "mean_authors_per_paper": 4.75,
+     "mean_papers_per_author": 1.201,
+     "share_papers_with_prolific_author": 0.0747
+    },
+    "2024": {
+     "papers": 562,
+     "unique_authors": 2492,
+     "mean_authors_per_paper": 5.12,
+     "mean_papers_per_author": 1.156,
+     "share_papers_with_prolific_author": 0.073
+    },
+    "2025": {
+     "papers": 718,
+     "unique_authors": 3460,
+     "mean_authors_per_paper": 5.56,
+     "mean_papers_per_author": 1.153,
+     "share_papers_with_prolific_author": 0.0515
+    }
+   }
+  },
+  "NAACL Findings": {
+   "group": "NLP (Findings)",
+   "years": {
+    "2022": {
+     "papers": 209,
+     "unique_authors": 948,
+     "mean_authors_per_paper": 4.94,
+     "mean_papers_per_author": 1.09,
+     "share_papers_with_prolific_author": 0.0
+    },
+    "2024": {
+     "papers": 296,
+     "unique_authors": 1458,
+     "mean_authors_per_paper": 5.12,
+     "mean_papers_per_author": 1.04,
+     "share_papers_with_prolific_author": 0.0
+    },
+    "2025": {
+     "papers": 474,
+     "unique_authors": 2383,
+     "mean_authors_per_paper": 5.48,
+     "mean_papers_per_author": 1.09,
+     "share_papers_with_prolific_author": 0.0232
+    }
+   }
+  },
+  "NeurIPS": {
+   "group": "AI",
+   "years": {
+    "2020": {
+     "papers": 1898,
+     "unique_authors": 5990,
+     "mean_authors_per_paper": 4.1,
+     "mean_papers_per_author": 1.301,
+     "share_papers_with_prolific_author": 0.196
+    },
+    "2021": {
+     "papers": 2334,
+     "unique_authors": 7610,
+     "mean_authors_per_paper": 4.25,
+     "mean_papers_per_author": 1.305,
+     "share_papers_with_prolific_author": 0.2352
+    },
+    "2022": {
+     "papers": 2671,
+     "unique_authors": 9130,
+     "mean_authors_per_paper": 4.48,
+     "mean_papers_per_author": 1.31,
+     "share_papers_with_prolific_author": 0.2097
+    },
+    "2023": {
+     "papers": 3218,
+     "unique_authors": 11383,
+     "mean_authors_per_paper": 4.69,
+     "mean_papers_per_author": 1.326,
+     "share_papers_with_prolific_author": 0.2505
+    },
+    "2024": {
+     "papers": 4035,
+     "unique_authors": 15686,
+     "mean_authors_per_paper": 5.13,
+     "mean_papers_per_author": 1.318,
+     "share_papers_with_prolific_author": 0.2513
+    },
+    "2025": {
+     "papers": 5326,
+     "unique_authors": 22046,
+     "mean_authors_per_paper": 5.54,
+     "mean_papers_per_author": 1.338,
+     "share_papers_with_prolific_author": 0.2751
+    }
+   }
+  },
+  "UIST": {
+   "group": "HCI",
+   "years": {
+    "2020": {
+     "papers": 101,
+     "unique_authors": 431,
+     "mean_authors_per_paper": 4.83,
+     "mean_papers_per_author": 1.132,
+     "share_papers_with_prolific_author": 0.0
+    },
+    "2021": {
+     "papers": 95,
+     "unique_authors": 421,
+     "mean_authors_per_paper": 4.97,
+     "mean_papers_per_author": 1.121,
+     "share_papers_with_prolific_author": 0.0
+    },
+    "2022": {
+     "papers": 98,
+     "unique_authors": 436,
+     "mean_authors_per_paper": 4.91,
+     "mean_papers_per_author": 1.103,
+     "share_papers_with_prolific_author": 0.0
+    },
+    "2023": {
+     "papers": 121,
+     "unique_authors": 550,
+     "mean_authors_per_paper": 5.12,
+     "mean_papers_per_author": 1.125,
+     "share_papers_with_prolific_author": 0.0413
+    },
+    "2024": {
+     "papers": 146,
+     "unique_authors": 734,
+     "mean_authors_per_paper": 5.6,
+     "mean_papers_per_author": 1.114,
+     "share_papers_with_prolific_author": 0.0
+    },
+    "2025": {
+     "papers": 210,
+     "unique_authors": 1026,
+     "mean_authors_per_paper": 5.73,
+     "mean_papers_per_author": 1.173,
+     "share_papers_with_prolific_author": 0.1286
+    },
+    "2026": {
+     "papers": 251,
+     "unique_authors": 1146,
+     "mean_authors_per_paper": 5.33,
+     "mean_papers_per_author": 1.167,
+     "share_papers_with_prolific_author": 0.0797
+    }
+   }
+  }
+ }
+}
