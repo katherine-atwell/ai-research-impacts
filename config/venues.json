@@ -3,29 +3,116 @@
   "first_year": 2020,
   "venues": {
     "NeurIPS": {
-      "group": "AI", "key_prefix": "conf/nips/", "booktitles": ["NeurIPS"],
-      "ee_exclude": ["Datasets_and_Benchmarks"],
+      "group": "AI",
+      "key_prefix": "conf/nips/",
+      "booktitles": [
+        "NeurIPS"
+      ],
+      "ee_exclude": [
+        "Datasets_and_Benchmarks"
+      ],
       "note": "Datasets and Benchmarks papers share the NeurIPS proceedings and are excluded by their URLs."
     },
-    "ICML": {"group": "AI", "key_prefix": "conf/icml/", "booktitles": ["ICML"],
-             "note": "Position papers (from 2025) are a separate DBLP label and excluded."},
-    "ICLR": {"group": "AI", "key_prefix": "conf/iclr/", "booktitles": ["ICLR"]},
-    "AAAI": {"group": "AI", "key_prefix": "conf/aaai/", "booktitles": ["AAAI"], "min_pages": 4,
-             "note": "DBLP's AAAI volumes mix tracks; records under 4 pages (student abstracts, demos) are dropped."},
-    "IJCAI": {"group": "AI", "key_prefix": "conf/ijcai/", "booktitles": ["IJCAI", "IJCAI/ECAI", "IJCAI-PRICAI"],
-              "note": "DBLP's IJCAI volumes include survey and other tracks; counts are approximate."},
-    "ACL": {"group": "NLP", "key_prefix": "conf/acl/", "ee_include": ["\\.acl-long\\.", "\\.acl-short\\.", "\\.acl-main\\."],
-            "note": "Main conference long and short papers, identified by ACL Anthology IDs."},
-    "EMNLP": {"group": "NLP", "key_prefix": "conf/emnlp/", "ee_include": ["\\.emnlp-main\\.", "\\.emnlp-long\\.", "\\.emnlp-short\\."]},
-    "NAACL": {"group": "NLP", "key_prefix": "conf/naacl/", "ee_include": ["\\.naacl-main\\.", "\\.naacl-long\\.", "\\.naacl-short\\."]},
-    "ACL Findings": {"group": "NLP (Findings)", "key_prefix": "conf/acl/", "ee_include": ["\\.findings-acl\\."]},
-    "EMNLP Findings": {"group": "NLP (Findings)", "key_prefix": "conf/emnlp/", "ee_include": ["\\.findings-emnlp\\."]},
-    "NAACL Findings": {"group": "NLP (Findings)", "key_prefix": "conf/naacl/", "ee_include": ["\\.findings-naacl\\."]},
-    "CHI": {"group": "HCI", "key_prefix": "conf/chi/", "booktitles": ["CHI"],
-            "note": "Papers only; Extended Abstracts are a separate DBLP label and excluded."},
-    "UIST": {"group": "HCI", "key_prefix": "conf/uist/", "booktitles": ["UIST"]}
+    "ICML": {
+      "group": "AI",
+      "key_prefix": "conf/icml/",
+      "booktitles": [
+        "ICML"
+      ],
+      "note": "Position papers (from 2025) are a separate DBLP label and excluded."
+    },
+    "ICLR": {
+      "group": "AI",
+      "key_prefix": "conf/iclr/",
+      "booktitles": [
+        "ICLR"
+      ]
+    },
+    "AAAI": {
+      "group": "AI",
+      "key_prefix": "conf/aaai/",
+      "booktitles": [
+        "AAAI"
+      ],
+      "min_pages": 4,
+      "note": "DBLP's AAAI volumes mix tracks; records under 4 pages (student abstracts, demos) are dropped."
+    },
+    "IJCAI": {
+      "group": "AI",
+      "key_prefix": "conf/ijcai/",
+      "booktitles": [
+        "IJCAI",
+        "IJCAI/ECAI",
+        "IJCAI-PRICAI"
+      ],
+      "note": "DBLP's IJCAI volumes include survey and other tracks; counts are approximate."
+    },
+    "ACL": {
+      "group": "NLP",
+      "key_prefix": "conf/acl/",
+      "ee_include": [
+        "\\.acl-long\\.",
+        "\\.acl-short\\.",
+        "\\.acl-main\\."
+      ],
+      "note": "Main conference long and short papers, identified by ACL Anthology IDs."
+    },
+    "EMNLP": {
+      "group": "NLP",
+      "key_prefix": "conf/emnlp/",
+      "ee_include": [
+        "\\.emnlp-main\\.",
+        "\\.emnlp-long\\.",
+        "\\.emnlp-short\\."
+      ]
+    },
+    "NAACL": {
+      "group": "NLP",
+      "key_prefix": "conf/naacl/",
+      "ee_include": [
+        "\\.naacl-main\\.",
+        "\\.naacl-long\\.",
+        "\\.naacl-short\\."
+      ]
+    },
+    "ACL Findings": {
+      "group": "NLP (Findings)",
+      "key_prefix": "conf/acl/",
+      "ee_include": [
+        "\\.findings-acl\\."
+      ]
+    },
+    "EMNLP Findings": {
+      "group": "NLP (Findings)",
+      "key_prefix": "conf/emnlp/",
+      "ee_include": [
+        "\\.findings-emnlp\\."
+      ]
+    },
+    "NAACL Findings": {
+      "group": "NLP (Findings)",
+      "key_prefix": "conf/naacl/",
+      "ee_include": [
+        "\\.findings-naacl\\."
+      ]
+    },
+    "CHI": {
+      "group": "HCI",
+      "key_prefix": "conf/chi/",
+      "booktitles": [
+        "CHI"
+      ],
+      "note": "Papers only; Extended Abstracts are a separate DBLP label and excluded."
+    },
+    "UIST": {
+      "group": "HCI",
+      "key_prefix": "conf/uist/",
+      "booktitles": [
+        "UIST"
+      ]
+    }
   },
   "pending": {
-    "CSCW": "Published in Proc. ACM Hum.-Comput. Interact. From 2025 DBLP lists issues by number, not name, so the CSCW issue must be confirmed against ACM before counting."
+    "CSCW": "Deferred from version 1. CSCW publishes in Proc. ACM Hum.-Comput. Interact. (PACMHCI) across several rolling-cycle issues a year, shared with other venues; from 2025 DBLP names issues only by number, so each issue must be matched to its CSCW cycle by hand (e.g. vol. 9 issue 7, Oct 2025, holds 42 papers from the May 2025 cycle of 637 submissions, per its editorial). Revisit using ACM DL issue pages."
   }
 }
