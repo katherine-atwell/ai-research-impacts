@@ -11,8 +11,11 @@ const METRICS = {
   accepted: {label: "Accepted papers", axis: "Accepted papers"},
   rate: {label: "Acceptance rate", axis: "Acceptance rate"},
 };
-// Releases within this many days share one numbered marker so markers don't overlap.
-const EVENT_MERGE_DAYS = 35;
+
+// Release labels: boxes in rows above the chart (see layoutReleaseLabels)
+const ROW_PITCH = 28, BOX_HEIGHT = 20, BOX_GAP = 6;
+const measure = document.createElement("canvas").getContext("2d");
+measure.font = "11px Lexend, sans-serif";
 
 const css = getComputedStyle(document.documentElement);
 const slotColor = (slot) => css.getPropertyValue(`--series-${slot + 1}`).trim();
@@ -34,7 +37,7 @@ if (state.metric === "rate") state.scale = "actual";
 const data = await loadAll();
 const allSeries = [...buildVenueSeries(data), ...buildArxivSeries(data)].filter((s) => s.headline);
 const seriesById = new Map(allSeries.map((s) => [s.id, s]));
-const events = mergeEvents(data.events.map((e) => ({...e, date: new Date(e.date + "T00:00:00")})));
+const events = data.events.map((e) => ({...e, date: new Date(e.date + "T00:00:00")})).sort((a, b) => a.date - b.date);
 const policies = data.policies.map((p, i) => ({...p, anchor: `p-${i}`}));
 const years = d3.range(2020, d3.max(allSeries, (s) => d3.max(s.points, (p) => p.year)) + 1);
 
@@ -80,17 +83,6 @@ function renderControls() {
     settingsControl([["showEvents", "Model and tool releases"], ["showPolicies", "Venue policies"]],
       (k) => state[k], (k, on) => { state[k] = on; render(); }),
   );
-}
-
-function mergeEvents(list) {
-  const sorted = [...list].sort((a, b) => a.date - b.date);
-  const merged = [];
-  for (const e of sorted) {
-    const last = merged.at(-1);
-    if (last && (e.date - last.items.at(-1).date) / 864e5 <= EVENT_MERGE_DAYS) last.items.push(e);
-    else merged.push({date: e.date, items: [e]});
-  }
-  return merged.map((m, i) => ({...m, n: String(i + 1)}));
 }
 
 function inRange(p) {
@@ -170,7 +162,6 @@ function render() {
   ].filter(Boolean).join(" ");
 
   renderLegend(shown, bases);
-  renderEventKey();
   renderPolicies(shown);
   g.csv = () => rows.map((r) => ({series: r.label, period: r.kind === "arxiv" ? r.month : r.year,
     [state.metric]: r[state.metric], ...(state.scale === "index" && state.metric !== "rate" ? {relative: +r.value.toFixed(1)} : {})}));
@@ -198,10 +189,6 @@ function render() {
     Plot.gridY({stroke: "#bfb4f2", strokeOpacity: 1}),
     state.metric === "rate" ? Plot.ruleY([0], {stroke: "#9a86c8"}) : null,
     state.scale === "index" && state.metric !== "rate" ? Plot.ruleY([100], {stroke: "#9a86c8"}) : null,
-    Plot.ruleX(shownEvents, {x: "date", stroke: "#9a86c8", strokeWidth: 1.5, strokeDasharray: "4,4"}),
-    Plot.dot(shownEvents, {x: "date", frameAnchor: "top", dy: -12, r: 8, fill: "#9085c0", stroke: "#f9eeff", strokeWidth: 2,
-      title: (e) => e.items.map((i) => `${i.label} (${d3.timeFormat("%b %-d, %Y")(i.date)})`).join("\n")}),
-    Plot.text(shownEvents, {x: "date", frameAnchor: "top", dy: -12, text: "n", fill: "#ffffff", fontSize: 10, fontWeight: 600}),
     // arXiv is monthly and noisy: straight, thinner lines so it reads as background to the conference lines
     Plot.line(rows.filter((r) => r.kind === "arxiv"), {x: "date", y: "value", z: "id", stroke: "color", strokeWidth: 1.5, strokeOpacity: 0.85}),
     Plot.line(conf, {x: "date", y: "value", z: "id", stroke: "color", strokeWidth: 2, curve: "monotone-x"}),
@@ -214,20 +201,69 @@ function render() {
     Plot.tip(rows, Plot.pointer({x: "date", y: "value", title: tipText, fontSize: 12})),
   ].filter(Boolean);
 
-  g.chart.replaceChildren(Plot.plot({
+  const marginLeft = 52, marginRight = ends.length ? 110 : 24, marginBottom = 30;
+  const xScale = d3.scaleTime([xMin, xMax], [marginLeft, width - marginRight]);
+  const labels = layoutReleaseLabels(shownEvents, xScale, width);
+  const marginTop = labels.rows ? labels.rows * ROW_PITCH + 14 : 30;
+  const height = Math.min(480, Math.max(300, width * 0.55)) + (marginTop - 30);
+
+  const plot = Plot.plot({
     width,
-    height: Math.min(480, Math.max(300, width * 0.55)),
-    marginTop: 30,
-    marginLeft: 52,
-    marginRight: ends.length ? 110 : 24,
+    height,
+    marginTop,
+    marginLeft,
+    marginRight,
+    marginBottom,
     style: {background: "transparent", fontSize: "12px", color: "#52496a"},
-    x: {type: "time", label: null, nice: false, ticks: Math.max(3, Math.floor(width / 110))},
+    x: {type: "time", label: null, nice: false, domain: [xMin, xMax], ticks: Math.max(3, Math.floor(width / 110))},
     y: {
       label: null, grid: false, zero: state.metric === "rate",
       tickFormat: state.metric === "rate" ? ".0%" : state.scale === "index" ? "d" : "~s",
     },
     marks,
-  }));
+  });
+  drawReleaseLabels(plot, labels, marginTop, height - marginBottom);
+  g.chart.replaceChildren(plot);
+}
+
+// Release labels: small boxes in staggered rows above the chart, each joined to its date by a
+// dashed line, so labels never overlap however close the releases are.
+function layoutReleaseLabels(list, xScale, width) {
+  const rowEnds = []; // per row, the boxes already placed
+  const boxes = list.map((e) => {
+    const w = Math.ceil(measure.measureText(e.label).width) + 16;
+    const x = xScale(e.date);
+    const left = Math.max(4, Math.min(x - w / 2, width - w - 4));
+    let row = rowEnds.findIndex((placed) => placed.every((b) => left >= b.right + BOX_GAP || left + w + BOX_GAP <= b.left));
+    if (row < 0) row = rowEnds.length;
+    (rowEnds[row] ??= []).push({left, right: left + w});
+    return {...e, x, left, w, row};
+  });
+  return {boxes, rows: rowEnds.length};
+}
+
+function drawReleaseLabels(plot, {boxes, rows}, top, bottom) {
+  if (!rows) return;
+  const svg = d3.select(plot);
+  const fmt = d3.timeFormat("%b %-d, %Y");
+  const rowTop = (row) => top - 10 - (row + 1) * ROW_PITCH + (ROW_PITCH - BOX_HEIGHT);
+  // lines go first so the data is drawn over them
+  const lines = svg.insert("g", ":first-child").attr("aria-hidden", "true");
+  const layer = svg.append("g").attr("font-family", "Lexend, sans-serif").attr("font-size", 11);
+  for (const b of boxes) {
+    const boxBottom = rowTop(b.row) + BOX_HEIGHT;
+    lines.append("line").attr("x1", b.x).attr("x2", b.x).attr("y1", boxBottom + 4).attr("y2", bottom)
+      .attr("stroke", "#9a86c8").attr("stroke-width", 1.5).attr("stroke-dasharray", "4,4");
+    const a = layer.append("a").attr("href", b.source_url).attr("target", "_blank").attr("rel", "noopener").style("cursor", "pointer");
+    a.append("title").text(`${b.label} (${fmt(b.date)})`);
+    a.append("rect").attr("x", b.left).attr("y", rowTop(b.row)).attr("width", b.w).attr("height", BOX_HEIGHT)
+      .attr("rx", 5).attr("fill", "#f9eeff").attr("stroke", "#9a86c8").attr("stroke-width", 1.5);
+    // pointer toward the dashed line
+    a.append("path").attr("d", `M${b.x - 4},${boxBottom} L${b.x + 4},${boxBottom} L${b.x},${boxBottom + 5} Z`)
+      .attr("fill", "#9a86c8");
+    a.append("text").attr("x", b.left + b.w / 2).attr("y", rowTop(b.row) + BOX_HEIGHT / 2).attr("dy", "0.34em")
+      .attr("text-anchor", "middle").attr("fill", "#2b1430").text(b.label);
+  }
 }
 
 function policyPoints(rows) {
@@ -255,17 +291,8 @@ function renderLegend(shown, bases) {
     return el("span", {}, `<span class="swatch" style="background:${slotColor(state.slots.get(s.id))};border-color:transparent"></span>${s.label}`
       + (base && base !== g.range[0] ? ` <small>(base ${base})</small>` : ""));
   });
-  if (state.showEvents) items.push(el("span", {}, '<span class="event-n">1</span> Release (key below)'));
   if (state.showPolicies) items.push(el("span", {}, "<span>◇</span> Policy (click for details)"));
   g.legend.replaceChildren(...items);
-}
-
-function renderEventKey() {
-  const host = document.getElementById("events-key");
-  if (!state.showEvents) { host.replaceChildren(); return; }
-  const fmt = d3.timeFormat("%b %-d, %Y");
-  host.replaceChildren(...events.map((e) => el("li", {},
-    `<span class="event-n">${e.n}</span> ` + e.items.map((i) => `<a href="${i.source_url}">${i.label}</a> (${fmt(i.date)})`).join("; "))));
 }
 
 function renderTable(rows) {

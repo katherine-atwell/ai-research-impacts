@@ -14,7 +14,7 @@ Choices made while building milestone 2 without Kate on December 17, 2026. Each 
 5. **Default view is "relative to first year (= 100)".** The base is each series' first year with data (2020 where available, otherwise noted, e.g. "base 2022" for NeurIPS submissions). Acceptance rate has no relative view.
 6. **Three metrics, not two:** submissions, accepted papers and acceptance rate. Accepted papers was added because it's the only complete series (DBLP covers every year), while official submission counts have gaps.
 7. **Accepted papers come from DBLP; submissions and rates from official figures.** Mixing sources within one series was avoided.
-8. **Releases within 35 days share one numbered marker** (the April–May 2025 Codex and Claude Code releases are marker 4), with a linked key under the chart, instead of rotated labels that collided.
+8. **Each release has its own label**: a small box in a row above the chart, joined to its dashed line by a pointer (December 19; this replaced numbered markers and a key). Boxes stack in rows so close releases never overlap, and each links to its source.
 9. **arXiv lines are straight and thinner** than conference lines, so monthly noise reads as background.
 
 ## Venues page
@@ -55,7 +55,7 @@ Choices made while building milestone 2 without Kate on December 17, 2026. Each 
 25. **The relative view now rebases to the start of the timeline** (dragging the start year changes the base), as OWID's relative mode does. Before, the base was always each series' first year.
 26. **Each view is saved in the URL** (metric, scale, selection, years), so the share button copies a link to exactly what's on screen.
 27. **The arXiv page's two charts became one**, switched with "Show: Papers per month / Share of all CS".
-28. **"Settings" menu** holds the release and policy marker toggles; the release key moved to its own box under the chart.
+28. **"Settings" menu** holds the release and policy marker toggles.
 29. **"What you should know about this data" sections** (Overview, arXiv) answer common questions in plain language.
 
 ## Not done yet
