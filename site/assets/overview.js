@@ -1,59 +1,72 @@
 import {loadAll, buildVenueSeries, buildArxivSeries, indexed} from "./data.js";
-import {renderChrome, el, tableFrom} from "./common.js";
-import {grapher, selectControl, switchControl, settingsControl, urlState, lineHover} from "./grapher.js";
+import {renderChrome, el, tableFrom, dataSourceId} from "./common.js";
+import {grapher, sliderControl, switchControl, settingsControl, urlState, lineHover} from "./grapher.js";
 
 renderChrome();
 
 const SLOTS = 8;
 const GROUP_ORDER = ["AI", "NLP", "NLP (Findings)", "HCI", "arXiv"];
+const DEFAULT_PICKS = {conferences: ["ICLR", "NeurIPS", "ACL", "EMNLP", "CHI"], arxiv: ["arxiv:cs"]};
 const METRICS = {
   submissions: {label: "Submissions", axis: "Submissions"},
   accepted: {label: "Accepted papers", axis: "Accepted papers"},
   rate: {label: "Acceptance rate", axis: "Acceptance rate"},
 };
 
-// Release labels: boxes in rows above the chart (see layoutReleaseLabels)
-const ROW_PITCH = 28, BOX_HEIGHT = 20, BOX_GAP = 6;
-const measure = document.createElement("canvas").getContext("2d");
-measure.font = "11px Lexend, sans-serif";
+
+// A waving flag on a pole, drawn within a symbol's box: the pole stands on the mark's center line, the cloth runs right.
+const FLAG = {draw(context, size) {
+  const h = Math.sqrt(size) * 0.8, w = h * 1.5, p = 1.75; // p: half the pole's width
+  context.moveTo(-p, h); context.lineTo(-p, -h);
+  context.bezierCurveTo(w * 0.3, -h * 1.25, w * 0.6, -h * 0.55, w, -h * 0.8);
+  context.lineTo(w, h * 0.2);
+  context.bezierCurveTo(w * 0.6, h * 0.45, w * 0.3, -h * 0.25, p, 0);
+  context.lineTo(p, h);
+  context.closePath();
+}};
 
 const css = getComputedStyle(document.documentElement);
 const slotColor = (slot) => css.getPropertyValue(`--series-${slot + 1}`).trim();
 
 // Everything a viewer can change lives in the URL, so a link reproduces the view.
 const url = urlState({
-  metric: "submissions", scale: "index", venues: "ICLR~NeurIPS~ACL~EMNLP~CHI~arxiv:cs",
-  time: "", releases: "1", policies: "1",
+  metric: "submissions", scale: "index", source: "conferences", venues: DEFAULT_PICKS.conferences.join("~"),
+  time: "", policies: "1", focus: "",
 });
+const venueIds = url.state.venues.split("~");
 const state = {
+  // old links listed conferences and arXiv together; a list with only arXiv series opens the arXiv view
+  source: url.state.source === "arxiv" || (venueIds.length && venueIds.every((id) => id.startsWith("arxiv:"))) ? "arxiv" : "conferences",
   metric: METRICS[url.state.metric] ? url.state.metric : "submissions",
   scale: url.state.scale === "actual" ? "actual" : "index",
-  showEvents: url.state.releases !== "0",
   showPolicies: url.state.policies !== "0",
+  pin: null, // {id, time}: a data point whose tooltip stays open
+  focus: url.state.focus || null, // series id whose policies are listed below the chart
   slots: new Map(), // series id -> color slot; a series keeps its color while selected
 };
 if (state.metric === "rate") state.scale = "actual";
+if (state.source === "arxiv") state.metric = "submissions"; // arXiv has no acceptance figures
 
 const data = await loadAll();
 const allSeries = [...buildVenueSeries(data), ...buildArxivSeries(data)].filter((s) => s.headline);
 const seriesById = new Map(allSeries.map((s) => [s.id, s]));
-const events = data.events.map((e) => ({...e, date: new Date(e.date + "T00:00:00")})).sort((a, b) => a.date - b.date);
 const policies = data.policies.map((p, i) => ({...p, anchor: `p-${i}`}));
 const years = d3.range(2020, d3.max(allSeries, (s) => d3.max(s.points, (p) => p.year)) + 1);
 
-for (const id of url.state.venues.split("~")) if (seriesById.has(id)) select(id);
+const inSource = (s) => (state.source === "arxiv") === (s.kind === "arxiv");
+const saved = {conferences: new Map(), arxiv: new Map()}; // selections of the view that isn't showing
+for (const id of venueIds) if (seriesById.has(id) && inSource(seriesById.get(id))) select(id);
 
 const g = grapher(document.getElementById("grapher"), {
-  title: "Research output in AI, NLP and HCI since 2020",
-  subtitle: "Papers submitted to and accepted at major conferences, and new arXiv papers, with the release of "
-    + "major AI models and tools and the policies venues adopted in response.",
+  title: "Research output: CS",
+  subtitle: "Papers submitted to and accepted at major conferences, and new arXiv papers, with the policies "
+    + "venues adopted in response.",
   source: "DBLP; arXiv API; the venues' published figures (compiled by Katherine Atwell)",
-  sidebar: {title: "Select venues", valueLabel: "Latest value"},
+  sidebar: {title: "Select venues", valueLabel: "Latest value", inline: true, buttonLabel: "Venues"},
   onChange: render,
 });
 g.filename = "ai-research-output";
-const [t0, t1] = url.state.time.split("..").map(Number);
-g.setTimeline(years, [years.includes(t0) ? t0 : years[0], years.includes(t1) ? t1 : years.at(-1)]);
+g.range = [years[0], years.at(-1)];
 
 renderControls();
 render();
@@ -64,23 +77,37 @@ function select(id) {
   state.slots.set(id, [...Array(SLOTS).keys()].find((s) => !used.has(s)));
 }
 
+// Conferences and arXiv are separate views, each remembering its own selection.
+function switchSource(source) {
+  saved[state.source] = state.slots;
+  state.source = source;
+  state.slots = new Map();
+  const picks = saved[source].size ? [...saved[source].keys()] : DEFAULT_PICKS[source];
+  for (const id of picks) if (seriesById.has(id)) select(id);
+  if (source === "arxiv") state.metric = "submissions";
+  state.focus = state.pin = null;
+  renderControls();
+  render();
+}
+
 function hasMetric(series, metric) {
   return series.points.some((p) => p[metric] != null);
 }
 
 function renderControls() {
+  g.scope.replaceChildren(switchControl("Conferences", "arXiv", state.source === "arxiv", (on) => switchSource(on ? "arxiv" : "conferences")));
+  g.metrics.replaceChildren(...(state.source === "arxiv" ? [] : [sliderControl(Object.entries(METRICS).map(([k, m]) => [k, m.label]), state.metric, (v) => {
+    state.metric = v;
+    if (v === "rate") state.scale = "actual";
+    renderControls();
+    render();
+  })]));
   g.controls.replaceChildren(
-    selectControl("Show", Object.entries(METRICS).map(([k, m]) => [k, m.label]), state.metric, (v) => {
-      state.metric = v;
-      if (v === "rate") state.scale = "actual";
-      renderControls();
-      render();
-    }),
     switchControl("Actual numbers", "Percent change", state.scale === "index", (on) => {
       state.scale = on ? "index" : "actual";
       render();
     }, {disabled: state.metric === "rate", title: state.metric === "rate" ? "Acceptance rates are shown as they are" : ""}),
-    settingsControl([["showEvents", "Model and tool releases"], ["showPolicies", "Venue policies"]],
+    settingsControl([["showPolicies", "Venue policies"]],
       (k) => state[k], (k, on) => { state[k] = on; render(); }),
   );
 }
@@ -90,7 +117,7 @@ function inRange(p) {
 }
 
 // A series' points in the selected years. In the relative view, the base (= 100) is the first
-// year in the selected range that has data, so dragging the start of the timeline rebases the chart.
+// year in the selected range that has data, so the base year is the first year with data.
 function seriesPoints(series) {
   const key = state.metric;
   const inWindow = {...series, points: series.points.filter(inRange)};
@@ -126,10 +153,12 @@ function sidebarFormat(v, item) {
 }
 
 function render() {
+  if (!state.slots.has(state.focus)) state.focus = null;
+  if (state.pin && !state.slots.has(state.pin.id)) state.pin = null;
   url.save({
-    metric: state.metric, scale: state.scale, venues: [...state.slots.keys()].join("~"),
-    time: g.range[0] === years[0] && g.range[1] === years.at(-1) ? "" : g.range.join(".."),
-    releases: state.showEvents ? "1" : "0", policies: state.showPolicies ? "1" : "0",
+    metric: state.metric, scale: state.scale, source: state.source, venues: [...state.slots.keys()].join("~"),
+    policies: state.showPolicies ? "1" : "0",
+    focus: state.focus ?? "",
   });
 
   const shown = [...state.slots.keys()].map((id) => seriesById.get(id)).filter((s) => s && hasMetric(s, state.metric));
@@ -143,7 +172,7 @@ function render() {
   }
 
   g.setEntities({
-    items: allSeries.map((s) => ({id: s.id, label: s.label, group: s.group, kind: s.kind,
+    items: allSeries.filter(inSource).map((s) => ({id: s.id, label: s.label, group: s.group, kind: s.kind,
       available: hasMetric(s, state.metric), value: sidebarValue(s)})),
     groups: GROUP_ORDER,
     max: SLOTS,
@@ -154,15 +183,12 @@ function render() {
     onToggle: (id, on) => { if (on) select(id); else state.slots.delete(id); render(); },
   });
 
-  g.caption.innerHTML = `<strong>${METRICS[state.metric].axis}</strong>`
-    + (state.metric === "rate" ? " (accepted ÷ submitted, as published by each venue)"
-      : state.scale === "index" ? ` (percent change since ${g.range[0]}; arXiv: since its ${g.range[0]} monthly average)`
-      : state.metric === "submissions" ? " (conferences: per year; arXiv: new papers per month)" : " (main track, per year)");
   g.note.innerHTML = "<strong>Note:</strong> " + [
-    "Conferences are plotted at each year's main submission deadline; hollow dots mark approximate deadlines.",
+    state.source === "arxiv" ? "arXiv counts new papers per month, in each category, as primary or cross-listed."
+      : "Conferences are plotted at each year's main submission deadline; hollow dots mark approximate deadlines.",
     state.metric === "rate" ? "Venues define submissions differently (hover for how)." : "",
     state.metric === "accepted" ? "Accepted papers are main-track counts from DBLP, which match official figures within about 1%." : "",
-    "AAAI and IJCAI are on the Venues page only: their counts include other tracks.",
+    state.source === "arxiv" ? "" : "AAAI and IJCAI are on the Venues page only: their counts include other tracks.",
   ].filter(Boolean).join(" ");
 
   renderLegend(shown, bases);
@@ -172,43 +198,47 @@ function render() {
 
   if (g.tab === "table") { renderTable(rows); return; }
   if (!rows.length) {
-    g.chart.replaceChildren(el("p", {className: "note"}, shown.length ? "No data in the selected years." : "Select a venue in the list to see its data."));
+    g.chart.replaceChildren(el("p", {className: "note"}, shown.length ? "No data in the selected years." : `Choose ${state.source === "arxiv" ? "a category" : "a venue"} from the dropdown to see its data.`));
     return;
   }
 
   const width = g.width();
   const conf = rows.filter((r) => r.kind === "conference");
   const ends = shown.length <= 4 ? d3.rollups(rows, (v) => v.at(-1), (r) => r.id).map(([, r]) => r) : [];
-  const tipText = (r) => [
-    `${r.label} ${r.kind === "arxiv" ? r.month : r.year}`,
-    `${METRICS[state.metric].label}: ${fmtValue(r.value)}`
-      + (state.scale === "index" && state.metric !== "rate" ? ` (actual ${d3.format(",")(r[state.metric])})` : ""),
-    r.kind === "conference" ? `Deadline: ${d3.timeFormat("%b %-d, %Y")(r.date)}${r.approximate ? " (approximate)" : ""}` : "",
-    r.basis ? `Submissions counted as: ${r.basis.replace("_", " ")}` : "",
-  ].filter(Boolean).join("\n");
+  const policyAt = d3.group(state.showPolicies ? policyPoints(rows) : [], (p) => p.id, (p) => +p.date);
+  // Hover box: title, labeled rows, and (once the point is kept open) the policies flagged there.
+  const tipText = (r, line, open) => {
+    const flagged = policyAt.get(r.id)?.get(+r.date) ?? [];
+    return {
+      title: `${r.label} ${r.kind === "arxiv" ? r.month : r.year}`,
+      rows: [
+        [METRICS[state.metric].label, fmtValue(r.value)
+          + (state.scale === "index" && state.metric !== "rate" ? ` (actual ${d3.format(",")(r[state.metric])})` : "")],
+        r.kind === "conference" ? ["Deadline", d3.timeFormat("%b %-d, %Y")(r.date) + (r.approximate ? " (approximate)" : "")] : null,
+        flagged.length && !open ? ["Policies", `${flagged.length} (click to read)`] : null,
+      ].filter(Boolean),
+      notes: open ? flagged.map((p) => [`${p.effective} · ${p.category}`, p.summary, p.source_url]) : [],
+    };
+  };
 
   const [xMin, xMax] = d3.extent(rows, (r) => r.date);
-  const shownEvents = state.showEvents ? events.filter((e) => e.date >= xMin && e.date <= xMax) : [];
   const marks = [
     Plot.gridY({stroke: "#bfb4f2", strokeOpacity: 1}),
     state.metric === "rate" ? Plot.ruleY([0], {stroke: "#9a86c8"}) : null,
     state.scale === "index" && state.metric !== "rate" ? Plot.ruleY([0], {stroke: "#9a86c8"}) : null,
     // arXiv is monthly and noisy: straight, thinner lines so it reads as background to the conference lines
-    Plot.line(rows.filter((r) => r.kind === "arxiv"), {x: "date", y: "value", z: "id", stroke: "color", strokeWidth: 1.5, strokeOpacity: 0.85}),
-    Plot.line(conf, {x: "date", y: "value", z: "id", stroke: "color", strokeWidth: 2, curve: "monotone-x"}),
+    Plot.line(rows.filter((r) => r.kind === "arxiv"), {x: "date", y: "value", z: "id", stroke: "color", strokeWidth: (r) => (r.id === state.focus ? 3 : 1.5), strokeOpacity: (r) => dim(r.id, 0.85)}),
+    Plot.line(conf, {x: "date", y: "value", z: "id", stroke: "color", strokeWidth: (r) => (r.id === state.focus ? 4 : 2), strokeOpacity: (r) => dim(r.id, 1), curve: "monotone-x"}),
     Plot.dot(conf, {x: "date", y: "value", fill: (r) => (r.approximate ? "#f9eeff" : r.color), stroke: (r) => (r.approximate ? r.color : "#f9eeff"), strokeWidth: 2, r: 4.5}),
-    state.showPolicies ? Plot.dot(policyPoints(rows), {
-      x: "date", y: "value", symbol: "diamond", r: 7, fill: "#ffffff", stroke: "color", strokeWidth: 2,
-      href: (d) => `policies.html#${d.anchor}`, title: (d) => `${d.venue} policy (${d.effective}): ${d.policy}`,
+    // one flag beside each data point that has policies, in the series' color
+    state.showPolicies ? Plot.dot(flagPoints(policyPoints(rows)), {
+      x: "date", y: "value", symbol: FLAG, r: 8, dx: 1, dy: -11, fill: "color", stroke: "#f9eeff", strokeWidth: 1,
     }) : null,
     ends.length ? Plot.text(ends, {x: "date", y: "value", text: "label", dx: 8, textAnchor: "start", fontSize: 12, fill: "#222222"}) : null,
   ].filter(Boolean);
 
-  const marginLeft = 52, marginRight = ends.length ? 110 : 24, marginBottom = 30;
-  const xScale = d3.scaleTime([xMin, xMax], [marginLeft, width - marginRight]);
-  const labels = layoutReleaseLabels(shownEvents, xScale, width);
-  const marginTop = labels.rows ? labels.rows * ROW_PITCH + 14 : 30;
-  const height = Math.min(480, Math.max(300, width * 0.55)) + (marginTop - 30);
+  const marginLeft = 52, marginRight = ends.length ? 110 : 24, marginTop = 30, marginBottom = 30;
+  const height = Math.min(480, Math.max(300, width * 0.55));
 
   const plot = Plot.plot({
     width,
@@ -225,49 +255,31 @@ function render() {
     },
     marks,
   });
-  drawReleaseLabels(plot, labels, marginTop, height - marginBottom);
   g.chart.replaceChildren(plot);
-  lineHover(plot, g.chart, d3.groups(rows, (r) => r.id).map(([id, points]) => ({id, color: points[0].color, points})), {tip: tipText});
-}
-
-// Release labels: small boxes in staggered rows above the chart, each joined to its date by a
-// dashed line, so labels never overlap however close the releases are.
-function layoutReleaseLabels(list, xScale, width) {
-  const rowEnds = []; // per row, the boxes already placed
-  const boxes = list.map((e) => {
-    const w = Math.ceil(measure.measureText(e.label).width) + 16;
-    const x = xScale(e.date);
-    const left = Math.max(4, Math.min(x - w / 2, width - w - 4));
-    let row = rowEnds.findIndex((placed) => placed.every((b) => left >= b.right + BOX_GAP || left + w + BOX_GAP <= b.left));
-    if (row < 0) row = rowEnds.length;
-    (rowEnds[row] ??= []).push({left, right: left + w});
-    return {...e, x, left, w, row};
+  lineHover(plot, g.chart, d3.groups(rows, (r) => r.id).map(([id, points]) => ({id, color: points[0].color, points})), {
+    tip: tipText,
+    tipLink: (r) => `data-sources.html#${r.kind === "arxiv" ? "ds-arxiv" : dataSourceId(r.id, r.year)}`,
+    pinned: state.pin,
+    onSelect: (id, point) => {
+      if (point) { // a data point: keep its tooltip open (click it again to close)
+        const same = state.pin?.id === id && state.pin.time === +point.date;
+        state.pin = same ? null : {id, time: +point.date};
+        state.focus = id;
+      } else { // elsewhere on a line selects it; on empty chart clears the selection
+        state.pin = null;
+        state.focus = id && id !== state.focus ? id : null;
+      }
+      render();
+    },
   });
-  return {boxes, rows: rowEnds.length};
 }
 
-function drawReleaseLabels(plot, {boxes, rows}, top, bottom) {
-  if (!rows) return;
-  const svg = d3.select(plot);
-  const fmt = d3.timeFormat("%b %-d, %Y");
-  const rowTop = (row) => top - 10 - (row + 1) * ROW_PITCH + (ROW_PITCH - BOX_HEIGHT);
-  // lines go first so the data is drawn over them
-  const lines = svg.insert("g", ":first-child").attr("aria-hidden", "true");
-  const layer = svg.append("g").attr("font-family", "Lexend, sans-serif").attr("font-size", 11);
-  for (const b of boxes) {
-    const boxBottom = rowTop(b.row) + BOX_HEIGHT;
-    lines.append("line").attr("x1", b.x).attr("x2", b.x).attr("y1", boxBottom + 4).attr("y2", bottom)
-      .attr("stroke", "#9a86c8").attr("stroke-width", 1.5).attr("stroke-dasharray", "4,4");
-    const a = layer.append("a").attr("href", b.source_url).attr("target", "_blank").attr("rel", "noopener").style("cursor", "pointer");
-    a.append("title").text(`${b.label} (${fmt(b.date)})`);
-    a.append("rect").attr("x", b.left).attr("y", rowTop(b.row)).attr("width", b.w).attr("height", BOX_HEIGHT)
-      .attr("rx", 5).attr("fill", "#f9eeff").attr("stroke", "#9a86c8").attr("stroke-width", 1.5);
-    // pointer toward the dashed line
-    a.append("path").attr("d", `M${b.x - 4},${boxBottom} L${b.x + 4},${boxBottom} L${b.x},${boxBottom + 5} Z`)
-      .attr("fill", "#9a86c8");
-    a.append("text").attr("x", b.left + b.w / 2).attr("y", rowTop(b.row) + BOX_HEIGHT / 2).attr("dy", "0.34em")
-      .attr("text-anchor", "middle").attr("fill", "#2b1430").text(b.label);
-  }
+// Lines fade while another one is selected.
+function dim(id, opacity) { return state.focus && id !== state.focus ? 0.3 : opacity; }
+
+// One flag per data point, however many policies it carries.
+function flagPoints(points) {
+  return [...d3.group(points, (p) => `${p.id}|${+p.date}`).values()].map((g) => g[0]);
 }
 
 function policyPoints(rows) {
@@ -284,19 +296,26 @@ function policyPoints(rows) {
     } else {
       point = series.find((r) => r.year === +p.effective);
     }
-    if (point) out.push({...p, date: point.date, value: point.value, color: point.color});
+    if (point) out.push({...p, id, date: point.date, value: point.value, color: point.color});
   }
   return out;
 }
 
+// A small key beside the chart: the color of each plotted venue. Venues are chosen from the dropdown above.
 function renderLegend(shown, bases) {
   const items = shown.map((s) => {
     const base = bases.get(s.id);
-    return el("span", {}, `<span class="swatch" style="background:${slotColor(state.slots.get(s.id))};border-color:transparent"></span>${s.label}`
+    const item = el("span", {},
+      `<span class="swatch" style="background:${slotColor(state.slots.get(s.id))};border-color:transparent"></span>${s.label}`
       + (base && base !== g.range[0] ? ` <small>(base ${base})</small>` : ""));
+    item.dataset.label = s.label;
+    return item;
   });
-  if (state.showPolicies) items.push(el("span", {}, "<span>◇</span> Policy (click for details)"));
+  if (!items.length) items.push(el("span", {className: "note"}, "No venues selected"));
   g.legend.replaceChildren(...items);
+  const noun = state.source === "arxiv" ? "Categories" : "Venues";
+  g.pickerButton.textContent = `${noun} (${state.slots.size}) ▾`;
+  g.host.querySelector(".entities__title").textContent = `Select ${noun.toLowerCase()}`;
 }
 
 function renderTable(rows) {
@@ -311,18 +330,23 @@ function renderTable(rows) {
   ], rows));
 }
 
-function renderPolicies(shown) {
-  const ids = new Set(shown.map((s) => s.id));
-  const relevant = policies.filter((p) => ids.has(p.venue === "arXiv (CS)" ? "arxiv:cs" : p.venue));
+function renderPolicies() {
   const host = document.getElementById("policies");
+  const title = document.getElementById("policies-title");
+  const s = seriesById.get(state.focus);
+  if (!s) {
+    title.textContent = "Policies";
+    host.replaceChildren(el("p", {className: "note"}, "Click a line on the chart to list that venue's policies here."));
+    return;
+  }
+  title.textContent = `Policies at ${s.label}`;
+  const relevant = policies.filter((p) => (p.venue === "arXiv (CS)" ? "arxiv:cs" : p.venue) === s.id);
   if (!relevant.length) {
-    host.replaceChildren(el("p", {className: "note"}, "No policies recorded for the selected venues."));
+    host.replaceChildren(el("p", {className: "note"}, `No policies recorded for ${s.label}.`));
     return;
   }
   host.replaceChildren(...relevant.sort((a, b) => a.effective.localeCompare(b.effective)).map((p) => el("article",
     {className: "card", id: p.anchor},
-    `<h3>${p.venue} · ${p.effective} <span class="tag">${p.category}</span></h3>
-     <p>${p.policy}</p>
-     ${p.metric ? `<p><strong>Measured:</strong> ${p.metric}${p.metric_source ? ` (${p.metric_source})` : ""}</p>` : ""}
-     <p class="note"><a href="${p.source_url}">Source</a> · ${p.status}</p>`)));
+    `<h3>${p.effective} <span class="tag">${p.category}</span></h3>
+     <p>${p.summary} <a href="${p.source_url}">Source</a></p>`)));
 }

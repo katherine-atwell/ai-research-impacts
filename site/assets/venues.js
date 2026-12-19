@@ -132,7 +132,7 @@ function panel(series, rows, years, yMax, m) {
       box.append(el("p", {className: "note"}, `Not published: ${missing.join(", ")}`));
     }
   }
-  if (CAVEATS[series.id]) box.append(el("p", {className: "note caveat"}, `${CAVEATS[series.id]} <a href="methods.html">Methods</a>`));
+  if (CAVEATS[series.id]) box.append(el("p", {className: "note caveat"}, `${CAVEATS[series.id]} <a href="data-sources.html">Data Sources</a>`));
   return box;
 }
 

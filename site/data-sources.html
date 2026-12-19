@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Methods · AI Research Impacts</title>
+  <title>Data Sources · Generative AI and the Research Flood</title>
   <meta name="description" content="Sources, definitions and caveats behind the dashboard.">
   <link rel="icon" href="data:,">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -14,7 +14,7 @@
   <div class="page">
     <header id="site-header"></header>
     <main class="window prose" aria-labelledby="t1">
-      <div class="window__bar"><span id="t1">Methods</span></div>
+      <div class="window__bar"><span id="t1">Data Sources</span></div>
       <h2>What this dashboard shows</h2>
       <p>How the volume of research and the pressure on peer review have changed since late 2022 at major AI, NLP and HCI venues and on arXiv, and what venues have done in response. Data start in 2020. The charts describe trends; they don't show that AI caused them. Growth began before ChatGPT, and many things changed at once.</p>
 
@@ -30,12 +30,19 @@
       </table>
       <p>Community compilations such as <a href="https://csconfstats.xoveexu.com/">csconfstats</a> were used to find official sources and to cross-check counts, never as the source of a number.</p>
 
+      <h2 id="entries">Sources by venue and year</h2>
+      <p>One entry per conference-year in the charts, with the figures we use and where each came from. The "Data source" link in a chart's hover box (click a point to keep the box open) jumps to its entry.</p>
+      <div id="entries-list"></div>
+
+      <h2 id="ds-arxiv">arXiv</h2>
+      <p>Monthly counts of new papers in each category, from the <a href="https://info.arxiv.org/help/api/index.html">arXiv API</a>. A paper counts toward a category if listed there as primary or cross-list, and toward the month of its first version.</p>
+
       <h2>Definitions</h2>
       <ul>
         <li><strong>Main track.</strong> Findings, workshops, demos, extended abstracts and position papers are excluded (Findings appear as their own series). NeurIPS excludes its Datasets and Benchmarks track.</li>
-        <li><strong>Submissions.</strong> Each venue's own figure. Venues count differently: all papers received, papers sent to review (after desk rejections and withdrawals), or, for ACL venues since ACL Rolling Review began in 2022, ARR submissions that chose or could go to the venue. Every figure records which basis it uses, shown on hover.</li>
-        <li><strong>Acceptance rate.</strong> Official accepted ÷ official submissions, only where the venue published both.</li>
-        <li><strong>Timing.</strong> Each conference-year is placed at its main submission deadline, not the conference date, so it lines up with model releases. ACL Rolling Review cycles are placed mid-month.</li>
+        <li><strong>Submissions.</strong> Each venue's own figure. Venues count differently: all papers received, papers sent to review (after desk rejections and withdrawals), or, for ACL venues since ACL Rolling Review began in 2022, ARR submissions that chose or could go to the venue. Every figure records which basis it uses, listed in the entries above.</li>
+        <li><strong>Acceptance rate.</strong> Accepted papers ÷ submissions, as published by each venue and only where the venue published both. Venues count submissions differently (see Submissions above), so rates are not strictly comparable across venues.</li>
+        <li><strong>Timing.</strong> Each conference-year is placed at its main submission deadline, not the conference date, so it reflects when the work was done. ACL Rolling Review cycles are placed mid-month.</li>
         <li><strong>Prolific author.</strong> An author with 5 or more papers at the same venue in the same year, using DBLP's disambiguated names.</li>
       </ul>
 
@@ -56,9 +63,7 @@
     </main>
     <footer id="site-footer"></footer>
   </div>
-  <script type="module">
-    import {renderChrome} from "./assets/common.js";
-    renderChrome();
-  </script>
+  <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+  <script type="module" src="assets/data-sources.js"></script>
 </body>
 </html>

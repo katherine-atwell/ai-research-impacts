@@ -9,7 +9,22 @@ import {el} from "./common.js";
 
 export function grapher(host, {title, subtitle = "", source = "", note = "", sidebar = null, onChange}) {
   host.classList.add("window", "grapher");
-  if (sidebar) host.classList.add("grapher--with-sidebar");
+  const inline = !!sidebar?.inline; // inline: the venue list opens from a button beside the legend, not as a sidebar
+  if (sidebar && !inline) host.classList.add("grapher--with-sidebar");
+  const entities = sidebar ? `
+    <aside class="entities${inline ? " picker__panel" : ""}" aria-label="${sidebar.title}"${inline ? " hidden" : ""}>
+      <p class="entities__title">${sidebar.title}</p>
+      <label class="entities__search">${icon("search")}<input type="search" placeholder="Search"></label>
+      <div class="entities__sort">
+        <label>${icon("sort")} Sort by
+          <select>
+            <option value="name">Name</option>
+            <option value="value">${sidebar.valueLabel ?? "Latest value"}</option>
+          </select>
+        </label>
+      </div>
+      <div class="entities__list"></div>
+    </aside>` : "";
   host.innerHTML = `
     <div class="grapher__main">
       <header class="grapher__header">
@@ -21,11 +36,14 @@ export function grapher(host, {title, subtitle = "", source = "", note = "", sid
           <button type="button" role="tab" data-tab="chart" aria-selected="true">${icon("chart")} Chart</button>
           <button type="button" role="tab" data-tab="table" aria-selected="false">${icon("table")} Table</button>
         </div>
+        ${inline ? '<div class="grapher__scope"></div>' : ""}
         <div class="grapher__controls"></div>
       </div>
+      ${inline ? `<div class="grapher__toolbar grapher__toolbar--second"><div class="picker"><button type="button" class="picker__button" aria-expanded="false" aria-haspopup="true">${sidebar.buttonLabel ?? "Choose"} ▾</button>${entities}</div><div class="grapher__metrics"></div></div>` : ""}
       <p class="grapher__caption"></p>
-      <div class="legend" aria-live="polite"></div>
-      <div class="grapher__view">
+      ${inline ? "" : '<div class="legend-row"><div class="legend" aria-live="polite"></div></div>'}
+      <div class="grapher__view${inline ? " grapher__view--keyed" : ""}">
+        ${inline ? '<div class="legend legend--side" aria-live="polite"></div>' : ""}
         <div class="chart"></div>
         <div class="table-wrap" hidden></div>
       </div>
@@ -41,7 +59,7 @@ export function grapher(host, {title, subtitle = "", source = "", note = "", sid
       </div>
       <footer class="grapher__footer">
         <div class="grapher__sources">
-          <p><strong>Data source:</strong> ${source} – <a href="methods.html">Learn more about this data</a></p>
+          <p><strong>Data source:</strong> ${source} – <a href="data-sources.html">Learn more about this data</a></p>
           <p class="grapher__note">${note ? `<strong>Note:</strong> ${note}` : ""}</p>
         </div>
         <div class="grapher__actions">
@@ -52,20 +70,7 @@ export function grapher(host, {title, subtitle = "", source = "", note = "", sid
         </div>
       </footer>
     </div>
-    ${sidebar ? `
-    <aside class="entities" aria-label="${sidebar.title}">
-      <p class="entities__title">${sidebar.title}</p>
-      <label class="entities__search">${icon("search")}<input type="search" placeholder="Search"></label>
-      <div class="entities__sort">
-        <label>${icon("sort")} Sort by
-          <select>
-            <option value="name">Name</option>
-            <option value="value">${sidebar.valueLabel ?? "Latest value"}</option>
-          </select>
-        </label>
-      </div>
-      <div class="entities__list"></div>
-    </aside>` : ""}`;
+${inline ? "" : entities}`;
 
   const $ = (sel) => host.querySelector(sel);
   const g = {
@@ -74,6 +79,9 @@ export function grapher(host, {title, subtitle = "", source = "", note = "", sid
     controls: $(".grapher__controls"),
     caption: $(".grapher__caption"),
     legend: $(".legend"),
+    scope: $(".grapher__scope"), // beside the Chart/Table tabs
+    metrics: $(".grapher__metrics"), // first item of the second row, before the venue dropdown
+    pickerButton: $(".picker__button"),
     chart: $(".chart"),
     table: $(".table-wrap"),
     note: $(".grapher__note"),
@@ -141,9 +149,25 @@ export function grapher(host, {title, subtitle = "", source = "", note = "", sid
     for (const input of [lo, hi]) { input.min = 0; input.max = values.length - 1; input.step = 1; }
     lo.value = Math.max(0, values.indexOf(start));
     hi.value = values.indexOf(end) < 0 ? values.length - 1 : values.indexOf(end);
-    $(".timeline").hidden = false;
     paintTimeline();
   };
+
+  // Inline picker: the button opens the list; a click elsewhere or Escape closes it.
+  if (inline) {
+    const button = $(".picker__button"), panel = $(".picker__panel");
+    const setOpen = (open) => {
+      panel.hidden = !open;
+      button.setAttribute("aria-expanded", open);
+      if (!open) return;
+      // keep the panel inside the card: nudge it left if it would run past the right edge
+      panel.style.transform = "";
+      const over = panel.getBoundingClientRect().right - host.getBoundingClientRect().right + 12;
+      if (over > 0) panel.style.transform = `translateX(${-over}px)`;
+    };
+    button.addEventListener("click", () => setOpen(panel.hidden));
+    document.addEventListener("click", (ev) => { if (!panel.hidden && !$(".picker").contains(ev.target)) setOpen(false); });
+    host.addEventListener("keydown", (ev) => { if (ev.key === "Escape") setOpen(false); });
+  }
 
   // Sidebar
   if (sidebar) {
@@ -230,6 +254,27 @@ export function selectControl(label, options, value, onChange) {
   return wrap;
 }
 
+// A slider with one stop per option: the thumb slides to the chosen label (click a label, or use the arrow keys).
+export function sliderControl(options, value, onChange) {
+  const n = options.length, index = Math.max(0, options.findIndex(([v]) => v === value));
+  const wrap = el("div", {className: "slider", role: "radiogroup"});
+  wrap.style.setProperty("--stops", n);
+  wrap.style.setProperty("--at", index);
+  wrap.append(el("span", {className: "slider__thumb", ariaHidden: "true"}));
+  options.forEach(([v, label], i) => {
+    const b = el("button", {type: "button", role: "radio", textContent: label});
+    b.setAttribute("aria-checked", i === index);
+    b.tabIndex = i === index ? 0 : -1;
+    b.addEventListener("click", () => { if (i !== index) onChange(v); });
+    b.addEventListener("keydown", (ev) => {
+      const step = {ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1}[ev.key];
+      if (step) { ev.preventDefault(); onChange(options[(i + step + n) % n][0]); }
+    });
+    wrap.append(b);
+  });
+  return wrap;
+}
+
 // A two-way switch, e.g. "Actual ⟷ Relative". `value` is true for the right-hand option.
 export function switchControl(left, right, value, onChange, {disabled = false, title = ""} = {}) {
   const wrap = el("label", {className: "control-switch"},
@@ -263,7 +308,26 @@ export function settingsControl(options, isChecked, onToggle) {
 // spot of the line under the pointer; the ring marks the data point it describes (the closer end of
 // the segment under the pointer), so the two never jump away from the cursor along a steep line.
 // groups: [{id, color, points: [{date, value, ...}]}]; call after the plot is in `chart`.
-export function lineHover(plot, chart, groups, {tip, threshold = 22} = {}) {
+// Put a tooltip box beside the point (x, y), in the chart's coordinates, at its natural width and never
+// outside the chart: above the point (over the release labels if need be), or below it when the box is
+// too tall to fit above; to the right of the point, or the left when there is more room there.
+export function placeTip(box, chart, x, y) {
+  const room = chart.clientWidth - 8;
+  box.style.maxWidth = `${Math.min(300, room)}px`;
+  box.style.width = "max-content";
+  box.style.transform = "none";
+  const w = box.offsetWidth, h = box.offsetHeight, gap = 14;
+  const right = x + gap + w <= chart.clientWidth - 4;
+  const left = Math.max(4, Math.min(right ? x + gap : x - gap - w, chart.clientWidth - w - 4));
+  let top = y - h - 10;
+  if (top < 4) top = 4 + h <= y - 8 ? 4 : y + 16; // overlay the top of the chart, else drop below the point
+  box.style.left = `${left}px`;
+  box.style.top = `${top}px`;
+}
+
+export function lineHover(plot, chart, groups, {tip, tipLink, onSelect, pinned = null, threshold = 22} = {}) {
+  let hovered = null, hoveredPoint = null; // line under the pointer and, if the pointer is on one, its data point (for clicks)
+  let pin = null; // the data point whose tooltip stays open
   const x = plot.scale("x"), y = plot.scale("y");
   const lines = groups.map((grp) => {
     const pts = grp.points.map((p) => ({p, x: x.apply(p.date), y: y.apply(p.value)}))
@@ -300,7 +364,11 @@ export function lineHover(plot, chart, groups, {tip, threshold = 22} = {}) {
     out.push({x: m.a * end.x + m.c * end.y + m.e, y: m.b * end.x + m.d * end.y + m.f});
     return out;
   }
-  const hide = () => { ring.style.display = "none"; spot.style.display = "none"; box.hidden = true; };
+  const hide = () => {
+    hovered = hoveredPoint = null; plot.style.cursor = "";
+    if (pin) return;
+    ring.style.display = "none"; spot.style.display = "none"; box.hidden = true;
+  };
   // Closest point on segment a-b to (px, py): its distance and how far along it is (0 to 1).
   const onSegment = (px, py, a, b) => {
     const dx = b.x - a.x, dy = b.y - a.y, len = dx * dx + dy * dy;
@@ -319,7 +387,47 @@ export function lineHover(plot, chart, groups, {tip, threshold = 22} = {}) {
     };
   };
 
+  // Ring, spot and tooltip for one spot on a line; the tooltip is anchored to the spot.
+  function show(best) {
+    ring.setAttribute("cx", best.q.x);
+    ring.setAttribute("cy", best.q.y);
+    ring.setAttribute("stroke", best.l.color);
+    ring.style.display = "";
+    spot.setAttribute("cx", best.cx);
+    spot.setAttribute("cy", best.cy);
+    spot.setAttribute("fill", best.l.color);
+    spot.style.display = "";
+    const t = tip(best.q.p, best.l, !!pin);
+    if (typeof t === "string") {
+      const [first, ...rest] = t.split("\n");
+      box.replaceChildren(el("strong", {textContent: first}), ...rest.map((line) => el("div", {textContent: line})));
+    } else {
+      const labeled = ([label, text, href], cls = "") => {
+        const row = el("div", {className: cls});
+        row.append(el("strong", {textContent: label + ": "}), document.createTextNode(text));
+        if (href) row.append(" ", el("a", {href, textContent: "Source", target: "_blank", rel: "noopener"}));
+        return row;
+      };
+      box.replaceChildren(el("strong", {className: "chart-tip__title", textContent: t.title}),
+        ...t.rows.map((r) => labeled(r)), ...(t.notes ?? []).map((n) => labeled(n, "chart-tip__policy")));
+    }
+    const link = tipLink?.(best.q.p);
+    if (link) box.append(el("div", {}, `<a href="${link}">Data source</a>`));
+    box.style.pointerEvents = pin ? "auto" : ""; // the link works once the box is kept open
+    box.hidden = false;
+    // anchor the tooltip to the spot on the line under the pointer, from where the spot is laid out
+    const chartRect = chart.getBoundingClientRect(), spotRect = spot.getBoundingClientRect();
+    placeTip(box, chart, spotRect.left + spotRect.width / 2 - chartRect.left + chart.scrollLeft,
+      spotRect.top + spotRect.height / 2 - chartRect.top + chart.scrollTop);
+  }
+  if (pinned) {
+    for (const l of lines) {
+      const q = l.pts.find((r) => r.p.id === pinned.id && +r.p.date === pinned.time);
+      if (q) { pin = q.p; show({l, q, cx: q.x, cy: q.y}); }
+    }
+  }
   plot.addEventListener("pointerleave", hide);
+  if (onSelect) plot.addEventListener("click", () => onSelect(hovered, hoveredPoint));
   plot.addEventListener("pointermove", (ev) => {
     const {x: mx, y: my} = toPlot(ev);
     let best = null;
@@ -335,27 +443,13 @@ export function lineHover(plot, chart, groups, {tip, threshold = 22} = {}) {
       }
     }
     if (!best) return hide();
+    hovered = best.l.id;
+    if (onSelect) plot.style.cursor = "pointer";
     // the data point nearest, along the line, to the spot under the pointer
     best.q = best.l.pts.reduce((a, b) => (Math.abs(b.x - best.cx) < Math.abs(a.x - best.cx) ? b : a));
-    ring.setAttribute("cx", best.q.x);
-    ring.setAttribute("cy", best.q.y);
-    ring.setAttribute("stroke", best.l.color);
-    ring.style.display = "";
-    spot.setAttribute("cx", best.cx);
-    spot.setAttribute("cy", best.cy);
-    spot.setAttribute("fill", best.l.color);
-    spot.style.display = "";
-    const [first, ...rest] = tip(best.q.p, best.l).split("\n");
-    box.replaceChildren(el("strong", {textContent: first}), ...rest.map((line) => el("div", {textContent: line})));
-    box.hidden = false;
-    // anchor the tooltip to the spot on the line under the pointer, from where the spot is laid out
-    const chartRect = chart.getBoundingClientRect(), spotRect = spot.getBoundingClientRect();
-    const left = spotRect.left + spotRect.width / 2 - chartRect.left + chart.scrollLeft;
-    const top = spotRect.top + spotRect.height / 2 - chartRect.top + chart.scrollTop;
-    const flip = left > chart.clientWidth / 2;
-    box.style.left = `${left + (flip ? -14 : 14)}px`;
-    box.style.top = `${top - 10}px`;
-    box.style.transform = `translate(${flip ? "-100%" : "0"}, -100%)`;
+    hoveredPoint = Math.hypot(mx - best.q.x, my - best.q.y) < 20 ? best.q.p : null;
+    if (pin) return;
+    show(best);
   });
 }
 
@@ -395,7 +489,7 @@ async function downloadPng(g) {
   const height = svg.clientHeight || +svg.getAttribute("height");
   const title = g.host.querySelector(".grapher__title").textContent;
   const caption = g.caption.textContent;
-  const legend = [...g.legend.children].map((n) => ({text: n.textContent.trim(), color: n.querySelector(".swatch")?.style.background}));
+  const legend = [...g.legend.children].map((n) => ({text: (n.dataset.label ?? n.textContent).trim(), color: n.querySelector(".swatch")?.style.background}));
   const top = pad + 34 + (caption ? 22 : 0) + (legend.length ? 22 : 0);
   const canvas = el("canvas", {width: (width + pad * 2) * scale, height: (height + top + pad + 20) * scale});
   const ctx = canvas.getContext("2d");
@@ -432,7 +526,7 @@ async function downloadPng(g) {
   URL.revokeObjectURL(url);
   ctx.font = "11px Lexend, sans-serif";
   ctx.fillStyle = css.getPropertyValue("--text-secondary").trim();
-  ctx.fillText(`AI Research Impacts · ${location.host}${location.pathname}`, pad, top + height + 16);
+  ctx.fillText(`Generative AI and the Research Flood · ${location.host}${location.pathname}`, pad, top + height + 16);
   canvas.toBlob((blob) => download(`${g.filename}.png`, blob));
 }
 

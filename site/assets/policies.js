@@ -1,6 +1,6 @@
 import {loadAll} from "./data.js";
 import {renderChrome, el, COLORS, seriesColor, tableFrom} from "./common.js";
-import {grapher, urlState} from "./grapher.js";
+import {grapher, urlState, placeTip} from "./grapher.js";
 
 renderChrome();
 
@@ -11,7 +11,7 @@ const categories = [...new Set(policies.map((p) => p.category))];
 const colorOf = new Map(categories.map((c, i) => [c, seriesColor(i)]));
 const url = urlState({cats: "", time: ""});
 const fromUrl = url.state.cats.split("~").filter((c) => categories.includes(c));
-const state = {cats: new Set(fromUrl.length ? fromUrl : categories)};
+const state = {cats: new Set(fromUrl.length ? fromUrl : categories), pin: null}; // pin: anchor of the policy whose box stays open
 
 // Place each policy at the deadline of the first conference it applied to.
 const deadlines = new Map(data.stats.filter((r) => r.deadline).map((r) => [`${r.venue}|${r.year}`, r.deadline]));
@@ -61,12 +61,20 @@ function render() {
     el("span", {}, `<span class="swatch" style="background:${colorOf.get(c)};border-color:transparent"></span>${c}`)));
   g.csv = () => shown.map(({venue, effective, category, policy, metric, source_url}) => ({venue, effective, category, policy, measured: metric, source_url}));
 
-  document.getElementById("cards").replaceChildren(...[...shown].sort((a, b) => a.date - b.date).map((p) => el("article",
-    {className: "card", id: p.anchor},
-    `<h3>${p.venue} · ${p.effective} <span class="tag">${p.category}</span></h3>
-     <p>${p.policy}</p>
-     ${p.metric ? `<p><strong>Measured:</strong> ${p.metric}${p.metric_source ? ` (${p.metric_source})` : ""}</p>` : ""}
-     <p class="note"><a href="${p.source_url}">Source</a> · ${p.status}</p>`)));
+  const byYear = d3.groups([...shown].sort((a, b) => a.date - b.date), (p) => p.date.getFullYear());
+  const monthYear = d3.timeFormat("%b %Y");
+  const timeline = el("div", {className: "htl", tabIndex: 0});
+  for (const [year, list] of byYear) {
+    const col = el("section", {className: "htl__year"}, `<h3 class="htl__label">${year}</h3>`);
+    for (const p of list) col.append(el("article", {className: "card", id: p.anchor},
+      `<p class="htl__date">${monthYear(p.date)}</p>
+       <h3>${p.venue} · ${p.effective} <span class="tag">${p.category}</span></h3>
+       <p>${p.summary}</p>
+       ${p.metric ? `<p><strong>Measured:</strong> ${p.metric}${p.metric_source ? ` (${p.metric_source})` : ""}</p>` : ""}
+       <p class="note"><a href="${p.source_url}">Source</a> · ${p.status}</p>`));
+    timeline.append(col);
+  }
+  document.getElementById("cards").replaceChildren(timeline);
 
   if (g.tab === "table") {
     g.table.replaceChildren(tableFrom([
@@ -77,17 +85,84 @@ function render() {
   }
   const venues = [...new Set(policies.map((p) => p.venue))];
   const width = g.width();
-  g.chart.replaceChildren(shown.length ? Plot.plot({
+  if (!shown.length) {
+    g.chart.replaceChildren(el("p", {className: "note"}, "No policies of the selected types in these years."));
+    return;
+  }
+  const plot = Plot.plot({
     width, height: 40 + venues.length * 30, marginLeft: 120,
     style: {background: "transparent", fontSize: "12px", color: COLORS.axis},
     x: {type: "time", label: null, grid: true, ticks: Math.max(3, Math.floor(width / 110)),
         domain: [new Date(g.range[0], 0, 1), new Date(g.range[1], 11, 31)]},
     y: {domain: venues, label: null},
     marks: [
-      Plot.dot(shown, {x: "plotDate", y: "venue", r: 7,
-        fill: (p) => colorOf.get(p.category), stroke: COLORS.paper, strokeWidth: 2,
-        href: (p) => `#${p.anchor}`, title: (p) => `${p.venue} ${p.effective} · ${p.category}\n${p.policy}`}),
+      Plot.dot(shown, {x: "plotDate", y: "venue", r: 7, fill: (p) => colorOf.get(p.category), stroke: COLORS.paper, strokeWidth: 2}),
     ],
-  }) : el("p", {className: "note"}, "No policies of the selected types in these years."));
+  });
+  g.chart.replaceChildren(plot);
+  dotHover(plot, g.chart, shown);
+}
 
+// Hovering a dot shows its policy in a box beside it; clicking keeps the box open (and its links usable)
+// until the next click elsewhere.
+function dotHover(plot, chart, list) {
+  const x = plot.scale("x"), y = plot.scale("y");
+  const dots = list.map((p) => ({p, x: x.apply(p.plotDate), y: y.apply(p.venue)}));
+  const ring = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+  ring.setAttribute("r", 10);
+  ring.setAttribute("fill", "none");
+  ring.setAttribute("stroke", COLORS.axis);
+  ring.setAttribute("stroke-width", 2);
+  ring.style.pointerEvents = "none";
+  ring.style.display = "none";
+  plot.append(ring);
+  const box = el("div", {className: "chart-tip"});
+  box.hidden = true;
+  chart.append(box);
+
+  let hovered = null;
+  const show = (d, open) => {
+    const p = d.p;
+    box.replaceChildren(el("strong", {className: "chart-tip__title", textContent: `${p.venue} · ${p.effective}`}),
+      el("div", {}, `<span class="tag">${p.category}</span>`),
+      el("div", {textContent: p.summary}),
+      ...(p.metric ? [el("div", {}, `<strong>Measured:</strong> ${p.metric}`)] : []),
+      el("div", {}, open ? `<a href="${p.source_url}" target="_blank" rel="noopener">Source</a> · <a href="#${p.anchor}">See in timeline</a>`
+        : "<em>Click to keep open</em>"));
+    box.style.pointerEvents = open ? "auto" : "";
+    ring.setAttribute("cx", d.x);
+    ring.setAttribute("cy", d.y);
+    ring.style.display = "";
+    box.hidden = false;
+    const chartRect = chart.getBoundingClientRect(), plotRect = plot.getBoundingClientRect();
+    placeTip(box, chart, plotRect.left - chartRect.left + chart.scrollLeft + d.x, plotRect.top - chartRect.top + chart.scrollTop + d.y);
+  };
+  const hide = () => { ring.style.display = "none"; box.hidden = true; };
+  const pinned = () => dots.find((d) => d.p.anchor === state.pin);
+  const toPlot = (ev) => {
+    const rect = plot.getBoundingClientRect(), vb = plot.viewBox.baseVal;
+    return {x: (ev.clientX - rect.left) * (vb.width / rect.width), y: (ev.clientY - rect.top) * (vb.height / rect.height)};
+  };
+
+  plot.addEventListener("pointermove", (ev) => {
+    const m = toPlot(ev);
+    hovered = d3.least(dots.filter((d) => Math.hypot(d.x - m.x, d.y - m.y) < 12), (d) => Math.hypot(d.x - m.x, d.y - m.y)) ?? null;
+    plot.style.cursor = hovered ? "pointer" : "";
+    if (state.pin) return;
+    if (hovered) show(hovered, false); else hide();
+  });
+  plot.addEventListener("pointerleave", () => { hovered = null; if (!state.pin) hide(); });
+  plot.addEventListener("click", () => {
+    state.pin = hovered && hovered.p.anchor !== state.pin ? hovered.p.anchor : null;
+    const d = pinned();
+    if (d) show(d, true); else if (hovered) show(hovered, false); else hide();
+  });
+  // a click anywhere else on the page closes a kept-open box
+  document.addEventListener("click", (ev) => {
+    if (!state.pin || plot.contains(ev.target) || box.contains(ev.target) || !plot.isConnected) return;
+    state.pin = null;
+    hide();
+  });
+  const d = pinned();
+  if (d) show(d, true); else state.pin = null;
 }

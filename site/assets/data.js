@@ -3,17 +3,19 @@
 // arXiv values at the middle of each month.
 
 const DATA = "data/";
+const FRESH = {cache: "no-cache"}; // revalidate, so a page never pairs new code with an old data file
 
 export async function loadAll() {
-  const [config, dblp, stats, arxiv, events, policies] = await Promise.all([
-    d3.json("config/venues.json"),
-    d3.json(DATA + "venues_dblp.json"),
-    d3.csv(DATA + "venue_stats.csv"),
-    d3.json(DATA + "arxiv_monthly.json"),
-    d3.csv(DATA + "events.csv"),
-    d3.csv(DATA + "policies.csv"),
+  const [config, dblp, stats, arxiv, policies] = await Promise.all([
+    d3.json("config/venues.json", FRESH),
+    d3.json(DATA + "venues_dblp.json", FRESH),
+    d3.csv(DATA + "venue_stats.csv", FRESH),
+    d3.json(DATA + "arxiv_monthly.json", FRESH),
+    d3.csv(DATA + "policies.csv", FRESH),
   ]);
-  return {config, dblp, stats, arxiv, events, policies};
+  // a policy without a one-sentence summary shows its full text
+  for (const p of policies) p.summary ||= p.policy;
+  return {config, dblp, stats, arxiv, policies};
 }
 
 const num = (s) => (s === "" || s == null ? null : +s);

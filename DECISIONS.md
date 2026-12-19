@@ -14,7 +14,7 @@ Choices made while building milestone 2 without Kate on December 17, 2026. Each 
 5. **Default view is "relative to first year (= 100)".** The base is each series' first year with data (2020 where available, otherwise noted, e.g. "base 2022" for NeurIPS submissions). Acceptance rate has no relative view.
 6. **Three metrics, not two:** submissions, accepted papers and acceptance rate. Accepted papers was added because it's the only complete series (DBLP covers every year), while official submission counts have gaps.
 7. **Accepted papers come from DBLP; submissions and rates from official figures.** Mixing sources within one series was avoided.
-8. **Each release has its own label**: a small box in a row above the chart, joined to its dashed line by a pointer (December 19; this replaced numbered markers and a key). Boxes stack in rows so close releases never overlap, and each links to its source.
+8. **Release milestones removed (December 19)**; the code is in git history and `data/events.csv` is kept. Earlier design: 8. **Each release has its own label**: a small box in a row above the chart, joined to its dashed line by a pointer (December 19; this replaced numbered markers and a key). Boxes stack in rows so close releases never overlap, and each links to its source.
 9. **arXiv lines are straight and thinner** than conference lines, so monthly noise reads as background.
 
 ## Venues page
@@ -55,7 +55,7 @@ Choices made while building milestone 2 without Kate on December 17, 2026. Each 
 25. **The relative view now rebases to the start of the timeline** (dragging the start year changes the base), as OWID's relative mode does. Before, the base was always each series' first year.
 26. **Each view is saved in the URL** (metric, scale, selection, years), so the share button copies a link to exactly what's on screen.
 27. **The arXiv page's two charts became one**, switched with "Show: Papers per month / Share of all CS".
-28. **"Settings" menu** holds the release and policy marker toggles.
+28. **"Settings" menu** holds the policy marker toggle.
 29. **"What you should know about this data" sections** (Overview, arXiv) answer common questions in plain language.
 
 30. **Comparison view is "percent change since the start year"** (0% baseline, "+300%"), replacing "relative to first year (= 100)". It's the same math, now matching the sidebar's percentages. Applies to Overview and arXiv.
@@ -68,3 +68,5 @@ Choices made while building milestone 2 without Kate on December 17, 2026. Each 
 - Dark mode: the site uses your website's fixed light-window theme, so there is no dark mode.
 - Mobile layout is responsive but only lightly checked.
 - Later milestones: OpenReview review scores, CSCW, citations, institutions, quality signals, detector false positives, career stage.
+
+29. **Overview splits conferences and arXiv (December 19).** A "Conferences | arXiv" switch picks the view; each keeps its own venue selection, and the arXiv view shows only submissions (arXiv has no acceptance figures). The `source` URL parameter records the view. The planned timeline overlay on the Policies page was dropped for now.

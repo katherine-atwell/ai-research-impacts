@@ -8,7 +8,7 @@ const PAGES = [
   ["peer-review.html", "Peer review"],
   ["policies.html", "Policies"],
   ["publications.html", "Publications"],
-  ["methods.html", "Methods"],
+  ["data-sources.html", "Data Sources"],
 ];
 
 export function renderChrome() {
@@ -17,8 +17,7 @@ export function renderChrome() {
   header.className = "window site-header";
   header.innerHTML = `
     <div>
-      <p class="site-title"><a href="index.html">AI Research Impacts</a></p>
-      <p class="site-tagline">How research output and peer review in AI, NLP and HCI have changed since generative AI</p>
+      <p class="site-title"><a href="index.html">Generative AI and the Research Flood</a></p>
     </div>
     <nav class="nav" aria-label="Pages">
       ${PAGES.map(([href, label]) =>
@@ -29,7 +28,7 @@ export function renderChrome() {
   footer.innerHTML = `Data: DBLP, arXiv, OpenReview, and the venues' own published figures. Charts show timing, not cause.
     By <a href="https://katherine-atwell.github.io/">Katherine Atwell</a> ·
     code and data on <a href="https://github.com/katherine-atwell/ai-research-impacts">GitHub</a> ·
-    <a href="methods.html">methods</a>.`;
+    <a href="data-sources.html">data sources</a>.`;
 }
 
 export function el(tag, attrs = {}, html = "") {
@@ -78,3 +77,6 @@ export function tableFrom(columns, rows) {
   table.append(body);
   return table;
 }
+
+// Anchor of a conference-year's entry on the Data Sources page.
+export const dataSourceId = (venue, year) => `ds-${venue}-${year}`;
