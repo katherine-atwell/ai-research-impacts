@@ -3,7 +3,7 @@
 
 const PAGES = [
   ["index.html", "Overview"],
-  ["venues.html", "Venues"],
+  ["venues.html", "By Venue"],
   ["peer-review.html", "Peer review"],
   ["policies.html", "Policies"],
   ["publications.html", "Publications"],
