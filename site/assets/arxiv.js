@@ -1,6 +1,6 @@
 import {loadAll, buildArxivSeries} from "./data.js";
 import {renderChrome, el, COLORS, seriesColor, tableFrom} from "./common.js";
-import {grapher, selectControl, switchControl, urlState} from "./grapher.js";
+import {grapher, selectControl, switchControl, urlState, lineHover} from "./grapher.js";
 
 renderChrome();
 
@@ -40,7 +40,7 @@ render();
 function renderControls() {
   g.controls.replaceChildren(
     selectControl("Show", Object.entries(VIEWS), state.view, (v) => { state.view = v; renderControls(); render(); }),
-    switchControl("Actual numbers", "Relative change", state.scale === "index", (on) => { state.scale = on ? "index" : "actual"; render(); },
+    switchControl("Actual numbers", "Percent change", state.scale === "index", (on) => { state.scale = on ? "index" : "actual"; render(); },
       {disabled: state.view === "share", title: state.view === "share" ? "Shares are shown as they are" : ""}),
     selectControl("Smoothing", [["none", "None"], ["3", "3-month average"], ["12", "12-month average"]], state.smooth,
       (v) => { state.smooth = v; render(); }),
@@ -65,14 +65,14 @@ function valuesFor(k) {
   if (state.view === "count" && state.scale === "index" && pts.length) {
     const firstYear = pts[0].year;
     const base = d3.mean(pts.filter((p) => p.year === firstYear), (p) => p.submissions);
-    return pts.map((p) => ({...p, raw: p.submissions, value: (p.submissions / base) * 100}));
+    return pts.map((p) => ({...p, raw: p.submissions, value: p.submissions / base - 1}));
   }
   return pts.map((p) => ({...p, raw: p.submissions, value: p.submissions}));
 }
 
 function fmt(v) {
   if (state.view === "share") return d3.format(".1%")(v);
-  return state.scale === "index" ? d3.format(".0f")(v) : d3.format(",.0f")(v);
+  return state.scale === "index" ? d3.format("+.0%")(v) : d3.format(",.0f")(v);
 }
 
 function render() {
@@ -87,7 +87,7 @@ function render() {
   g.setEntities({
     items: CATEGORIES.map(([k, label]) => {
       const last = available(k) ? valuesFor(k).at(-1) : null;
-      const value = last == null ? null : state.view === "count" && state.scale === "index" ? last.value / 100 - 1 : last.value;
+      const value = last == null ? null : state.view === "count" && state.scale === "index" ? last.value : last.value;
       return {id: k, label, available: available(k), value};
     }),
     isSelected: (k) => state.cats.has(k) && available(k),
@@ -102,7 +102,7 @@ function render() {
   g.caption.innerHTML = state.view === "share"
     ? `<strong>Share of all cs.* papers</strong> (each month${smooth})`
     : state.scale === "index"
-      ? `<strong>New papers per month</strong> (relative to the ${g.range[0].slice(0, 4)} monthly average = 100${smooth})`
+      ? `<strong>New papers per month</strong> (percent change since the ${g.range[0].slice(0, 4)} monthly average${smooth})`
       : `<strong>New papers per month</strong>${smooth ? ` (${smooth.slice(2)})` : ""}`;
   g.legend.replaceChildren(...shown.map(([, label, slot]) =>
     el("span", {}, `<span class="swatch" style="background:${seriesColor(slot)};border-color:transparent"></span>${label}`)));
@@ -116,17 +116,21 @@ function render() {
     return;
   }
   const width = g.width();
-  g.chart.replaceChildren(rows.length ? Plot.plot({
+  const plot = rows.length ? Plot.plot({
     width, height: Math.min(460, Math.max(300, width * 0.52)), marginLeft: 52, marginRight: 70,
     style: {background: "transparent", fontSize: "12px", color: COLORS.axis},
     x: {type: "time", label: null, ticks: Math.max(3, Math.floor(width / 110))},
-    y: {label: null, grid: true, zero: state.view === "share", tickFormat: state.view === "share" ? ".0%" : "~s"},
+    y: {label: null, grid: true, zero: state.view === "share", tickFormat: state.view === "share" ? ".0%" : state.scale === "index" ? (v) => (v === 0 ? "0%" : d3.format("+.0%")(v)) : "~s"},
     marks: [
-      state.view === "count" && state.scale === "index" ? Plot.ruleY([100], {stroke: COLORS.line}) : null,
+      state.view === "count" && state.scale === "index" ? Plot.ruleY([0], {stroke: COLORS.line}) : null,
       Plot.line(rows, {x: "date", y: "value", z: "cat", stroke: "color", strokeWidth: 2}),
       shown.length <= 4 ? Plot.text(rows, Plot.selectLast({x: "date", y: "value", z: "cat", text: "cat", dx: 6, textAnchor: "start", fill: COLORS.text})) : null,
-      Plot.tip(rows, Plot.pointer({x: "date", y: "value",
-        title: (r) => `${r.cat}, ${fmtMonth(r.month)}\n${fmt(r.value)}${state.view === "count" && state.scale === "index" ? ` (actual ${d3.format(",.0f")(r.raw)})` : ""}`})),
     ].filter(Boolean),
-  }) : el("p", {className: "note"}, "Select a category in the list."));
+  }) : null;
+  g.chart.replaceChildren(plot ?? el("p", {className: "note"}, "Select a category in the list."));
+  if (plot) {
+    lineHover(plot, g.chart, d3.groups(rows, (r) => r.cat).map(([cat, points]) => ({id: cat, color: points[0].color, points})), {
+      tip: (r) => `${r.cat}, ${fmtMonth(r.month)}\n${fmt(r.value)}${state.view === "count" && state.scale === "index" ? ` (actual ${d3.format(",.0f")(r.raw)})` : ""}`,
+    });
+  }
 }

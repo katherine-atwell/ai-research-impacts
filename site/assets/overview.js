@@ -1,6 +1,6 @@
 import {loadAll, buildVenueSeries, buildArxivSeries, indexed} from "./data.js";
 import {renderChrome, el, tableFrom} from "./common.js";
-import {grapher, selectControl, switchControl, settingsControl, urlState} from "./grapher.js";
+import {grapher, selectControl, switchControl, settingsControl, urlState, lineHover} from "./grapher.js";
 
 renderChrome();
 
@@ -76,7 +76,7 @@ function renderControls() {
       renderControls();
       render();
     }),
-    switchControl("Actual numbers", "Relative change", state.scale === "index", (on) => {
+    switchControl("Actual numbers", "Percent change", state.scale === "index", (on) => {
       state.scale = on ? "index" : "actual";
       render();
     }, {disabled: state.metric === "rate", title: state.metric === "rate" ? "Acceptance rates are shown as they are" : ""}),
@@ -94,13 +94,17 @@ function inRange(p) {
 function seriesPoints(series) {
   const key = state.metric;
   const inWindow = {...series, points: series.points.filter(inRange)};
-  if (state.scale === "index" && key !== "rate") return indexed(inWindow, key);
+  if (state.scale === "index" && key !== "rate") {
+    // indexed() puts the base year at 100; show it as the change from that base (0 = no change)
+    const {baseYear, points} = indexed(inWindow, key);
+    return {baseYear, points: points.map((p) => ({...p, value: p.value / 100 - 1}))};
+  }
   return {baseYear: null, points: inWindow.points.filter((p) => p[key] != null).map((p) => ({...p, value: p[key]}))};
 }
 
 function fmtValue(v) {
   if (state.metric === "rate") return d3.format(".1%")(v);
-  return state.scale === "index" ? d3.format(".0f")(v) : d3.format(",")(Math.round(v));
+  return state.scale === "index" ? d3.format("+.0%")(v) : d3.format(",")(Math.round(v));
 }
 
 // The value beside each venue in the sidebar: change over the range (relative view), otherwise
@@ -112,7 +116,7 @@ function sidebarValue(series) {
   const lastYear = points.at(-1).year;
   if (state.scale === "index" && state.metric !== "rate" && lastYear === points[0].year) return null;
   const last = series.kind === "arxiv" ? d3.mean(points.filter((p) => p.year === lastYear), (p) => p.value) : points.at(-1).value;
-  return state.scale === "index" && state.metric !== "rate" ? last / 100 - 1 : last;
+  return last;
 }
 
 function sidebarFormat(v, item) {
@@ -152,7 +156,7 @@ function render() {
 
   g.caption.innerHTML = `<strong>${METRICS[state.metric].axis}</strong>`
     + (state.metric === "rate" ? " (accepted ÷ submitted, as published by each venue)"
-      : state.scale === "index" ? ` (relative to ${g.range[0]} = 100; arXiv: ${g.range[0]} monthly average = 100)`
+      : state.scale === "index" ? ` (percent change since ${g.range[0]}; arXiv: since its ${g.range[0]} monthly average)`
       : state.metric === "submissions" ? " (conferences: per year; arXiv: new papers per month)" : " (main track, per year)");
   g.note.innerHTML = "<strong>Note:</strong> " + [
     "Conferences are plotted at each year's main submission deadline; hollow dots mark approximate deadlines.",
@@ -164,7 +168,7 @@ function render() {
   renderLegend(shown, bases);
   renderPolicies(shown);
   g.csv = () => rows.map((r) => ({series: r.label, period: r.kind === "arxiv" ? r.month : r.year,
-    [state.metric]: r[state.metric], ...(state.scale === "index" && state.metric !== "rate" ? {relative: +r.value.toFixed(1)} : {})}));
+    [state.metric]: r[state.metric], ...(state.scale === "index" && state.metric !== "rate" ? {percent_change: +(r.value * 100).toFixed(1)} : {})}));
 
   if (g.tab === "table") { renderTable(rows); return; }
   if (!rows.length) {
@@ -188,7 +192,7 @@ function render() {
   const marks = [
     Plot.gridY({stroke: "#bfb4f2", strokeOpacity: 1}),
     state.metric === "rate" ? Plot.ruleY([0], {stroke: "#9a86c8"}) : null,
-    state.scale === "index" && state.metric !== "rate" ? Plot.ruleY([100], {stroke: "#9a86c8"}) : null,
+    state.scale === "index" && state.metric !== "rate" ? Plot.ruleY([0], {stroke: "#9a86c8"}) : null,
     // arXiv is monthly and noisy: straight, thinner lines so it reads as background to the conference lines
     Plot.line(rows.filter((r) => r.kind === "arxiv"), {x: "date", y: "value", z: "id", stroke: "color", strokeWidth: 1.5, strokeOpacity: 0.85}),
     Plot.line(conf, {x: "date", y: "value", z: "id", stroke: "color", strokeWidth: 2, curve: "monotone-x"}),
@@ -198,7 +202,6 @@ function render() {
       href: (d) => `policies.html#${d.anchor}`, title: (d) => `${d.venue} policy (${d.effective}): ${d.policy}`,
     }) : null,
     ends.length ? Plot.text(ends, {x: "date", y: "value", text: "label", dx: 8, textAnchor: "start", fontSize: 12, fill: "#222222"}) : null,
-    Plot.tip(rows, Plot.pointer({x: "date", y: "value", title: tipText, fontSize: 12})),
   ].filter(Boolean);
 
   const marginLeft = 52, marginRight = ends.length ? 110 : 24, marginBottom = 30;
@@ -218,12 +221,13 @@ function render() {
     x: {type: "time", label: null, nice: false, domain: [xMin, xMax], ticks: Math.max(3, Math.floor(width / 110))},
     y: {
       label: null, grid: false, zero: state.metric === "rate",
-      tickFormat: state.metric === "rate" ? ".0%" : state.scale === "index" ? "d" : "~s",
+      tickFormat: state.metric === "rate" ? ".0%" : state.scale === "index" ? (v) => (v === 0 ? "0%" : d3.format("+.0%")(v)) : "~s",
     },
     marks,
   });
   drawReleaseLabels(plot, labels, marginTop, height - marginBottom);
   g.chart.replaceChildren(plot);
+  lineHover(plot, g.chart, d3.groups(rows, (r) => r.id).map(([id, points]) => ({id, color: points[0].color, points})), {tip: tipText});
 }
 
 // Release labels: small boxes in staggered rows above the chart, each joined to its date by a
@@ -302,7 +306,7 @@ function renderTable(rows) {
     {key: "label", label: "Series"},
     {key: "year", label: "Period", format: (v, r) => (r.kind === "arxiv" ? r.month : v)},
     {key: state.metric, label: METRICS[state.metric].label, format: (v) => (state.metric === "rate" ? d3.format(".1%")(v) : d3.format(",")(v))},
-    ...(relative ? [{key: "value", label: `Relative (${g.range[0]} = 100)`, format: d3.format(".0f")}] : []),
+    ...(relative ? [{key: "value", label: `Change since ${g.range[0]}`, format: d3.format("+.0%")}] : []),
     {key: "source", label: "Source", format: (v, r) => (v ? `<a href="${v}">source</a>` : r.kind === "arxiv" ? "arXiv API" : state.metric === "accepted" ? "DBLP" : "")},
   ], rows));
 }

@@ -476,3 +476,14 @@ table.data th:first-child, table.data td:first-child { text-align: left; }
 /* Release labels inside the chart are links, but shouldn't look like page links */
 .chart svg a, .chart svg a:hover { text-decoration: none; background: none; }
 .chart svg a:hover rect { fill: var(--panel); }
+
+/* Line-chart hover tooltip (see lineHover in grapher.js) */
+.chart { position: relative; }
+.chart-tip {
+  position: absolute; z-index: 4; pointer-events: none; max-width: 260px;
+  padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px;
+  background: #ffffff; box-shadow: 0 4px 14px rgba(43, 20, 48, 0.2);
+  font-size: 12px; line-height: 1.45; color: var(--text);
+}
+.chart-tip strong { display: block; color: var(--heading); }
+.chart-tip[hidden] { display: none; }

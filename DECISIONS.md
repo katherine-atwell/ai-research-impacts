@@ -58,6 +58,9 @@ Choices made while building milestone 2 without Kate on December 17, 2026. Each 
 28. **"Settings" menu** holds the release and policy marker toggles.
 29. **"What you should know about this data" sections** (Overview, arXiv) answer common questions in plain language.
 
+30. **Comparison view is "percent change since the start year"** (0% baseline, "+300%"), replacing "relative to first year (= 100)". It's the same math, now matching the sidebar's percentages. Applies to Overview and arXiv.
+31. **Hover follows the nearest line**, not the nearest data point: a ring marks that line's closest point and a tooltip describes it. Before, dense monthly arXiv points won over yearly conference dots, so conference lines often showed nothing. Where two lines overlap, the closer one wins; nothing shows more than about 22px from any line.
+
 ## Not done yet
 
 - Dark mode: the site uses your website's fixed light-window theme, so there is no dark mode.

@@ -256,6 +256,63 @@ export function settingsControl(options, isChecked, onToggle) {
   return d;
 }
 
+// --- Hover for line charts ---------------------------------------------------------------------------
+
+// Hover follows the nearest *line* (distance to its drawn path), not the nearest data point, so a
+// sparse yearly series still gets a tooltip next to dense monthly ones. Shows a ring on the
+// series' point nearest the pointer and a tooltip with `tip(point, group)`.
+// groups: [{id, color, points: [{date, value, ...}]}]; call after the plot is in `chart`.
+export function lineHover(plot, chart, groups, {tip, threshold = 22} = {}) {
+  const x = plot.scale("x"), y = plot.scale("y");
+  const lines = groups.map((grp) => ({
+    ...grp,
+    pts: grp.points.map((p) => ({p, x: x.apply(p.date), y: y.apply(p.value)}))
+      .filter((q) => Number.isFinite(q.x) && Number.isFinite(q.y)).sort((a, b) => a.x - b.x),
+  }));
+  const ring = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+  ring.setAttribute("r", 6.5);
+  ring.setAttribute("fill", "#f9eeff");
+  ring.setAttribute("stroke-width", 2.5);
+  ring.style.pointerEvents = "none";
+  ring.style.display = "none";
+  plot.append(ring);
+  const box = el("div", {className: "chart-tip"});
+  box.hidden = true;
+  chart.append(box);
+
+  const hide = () => { ring.style.display = "none"; box.hidden = true; };
+  const segmentDistance = (px, py, a, b) => {
+    const dx = b.x - a.x, dy = b.y - a.y, len = dx * dx + dy * dy;
+    const t = len ? Math.max(0, Math.min(1, ((px - a.x) * dx + (py - a.y) * dy) / len)) : 0;
+    return Math.hypot(px - (a.x + t * dx), py - (a.y + t * dy));
+  };
+  plot.addEventListener("pointerleave", hide);
+  plot.addEventListener("pointermove", (ev) => {
+    const rect = plot.getBoundingClientRect();
+    const k = +plot.getAttribute("width") / rect.width; // the svg may be shrunk by CSS
+    const mx = (ev.clientX - rect.left) * k, my = (ev.clientY - rect.top) * k;
+    let best = null;
+    for (const l of lines) {
+      let d = l.pts.length === 1 ? Math.hypot(mx - l.pts[0].x, my - l.pts[0].y) : Infinity;
+      for (let i = 1; i < l.pts.length; i++) d = Math.min(d, segmentDistance(mx, my, l.pts[i - 1], l.pts[i]));
+      if (d < (best?.d ?? threshold)) best = {l, d};
+    }
+    if (!best) return hide();
+    const q = best.l.pts.reduce((a, b) => (Math.abs(b.x - mx) < Math.abs(a.x - mx) ? b : a));
+    ring.setAttribute("cx", q.x);
+    ring.setAttribute("cy", q.y);
+    ring.setAttribute("stroke", best.l.color);
+    ring.style.display = "";
+    const [first, ...rest] = tip(q.p, best.l).split("\n");
+    box.replaceChildren(el("strong", {textContent: first}), ...rest.map((line) => el("div", {textContent: line})));
+    box.hidden = false;
+    const left = q.x / k, flip = left > rect.width / 2;
+    box.style.left = `${left + (flip ? -12 : 12)}px`;
+    box.style.top = `${q.y / k - 8}px`;
+    box.style.transform = `translate(${flip ? "-100%" : "0"}, -100%)`;
+  });
+}
+
 // --- Shareable state in the URL --------------------------------------------------------------------
 
 // Reads `defaults`' keys from the query string; `save` writes back only the values that differ.
