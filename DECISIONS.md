@@ -61,6 +61,8 @@ Choices made while building milestone 2 without Kate on December 17, 2026. Each 
 30. **Comparison view is "percent change since the start year"** (0% baseline, "+300%"), replacing "relative to first year (= 100)". It's the same math, now matching the sidebar's percentages. Applies to Overview and arXiv.
 31. **Hover follows the nearest line**, not the nearest data point: a ring marks that line's closest point and a tooltip describes it. Before, dense monthly arXiv points won over yearly conference dots, so conference lines often showed nothing. Where two lines overlap, the closer one wins; nothing shows more than about 22px from any line.
 
+32. **Scripts and styles carry a content hash in their URLs** (`?v=...`, added by `scripts/build_site.sh`), so a browser can't pair a cached old script with a newer one. Cause: with no cache headers, a stale `grapher.js` plus a new `overview.js` broke the whole page (dead buttons, old hover). The local preview (`python3 scripts/serve.py`) also sends `no-store`.
+
 ## Not done yet
 
 - Dark mode: the site uses your website's fixed light-window theme, so there is no dark mode.
