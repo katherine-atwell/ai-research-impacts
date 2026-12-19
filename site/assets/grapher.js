@@ -308,12 +308,15 @@ export function lineHover(plot, chart, groups, {tip, threshold = 22} = {}) {
     const cx = a.x + t * dx, cy = a.y + t * dy;
     return {d: Math.hypot(px - cx, py - cy), t, cx, cy};
   };
-  // Pointer position in the plot's own coordinates, whatever the browser did to scale or place the svg.
+  // Pointer position in the plot's own coordinates, from the svg's bounding box and viewBox
+  // (the way Observable Plot does it); getScreenCTM is avoided because browsers disagree on it
+  // when the page is scrolled or the svg sits in a scrolling container.
   const toPlot = (ev) => {
-    const point = plot.createSVGPoint();
-    point.x = ev.clientX;
-    point.y = ev.clientY;
-    return point.matrixTransform(plot.getScreenCTM().inverse());
+    const rect = plot.getBoundingClientRect(), box = plot.viewBox.baseVal;
+    return {
+      x: (ev.clientX - rect.left - plot.clientLeft) * (box.width / rect.width),
+      y: (ev.clientY - rect.top - plot.clientTop) * (box.height / rect.height),
+    };
   };
 
   plot.addEventListener("pointerleave", hide);
@@ -345,13 +348,10 @@ export function lineHover(plot, chart, groups, {tip, threshold = 22} = {}) {
     const [first, ...rest] = tip(best.q.p, best.l).split("\n");
     box.replaceChildren(el("strong", {textContent: first}), ...rest.map((line) => el("div", {textContent: line})));
     box.hidden = false;
-    // anchor the tooltip to the spot on the line under the pointer, found by where it is on screen
-    const chartRect = chart.getBoundingClientRect();
-    const anchor = plot.createSVGPoint();
-    anchor.x = best.cx;
-    anchor.y = best.cy;
-    const screen = anchor.matrixTransform(plot.getScreenCTM());
-    const left = screen.x - chartRect.left + chart.scrollLeft, top = screen.y - chartRect.top + chart.scrollTop;
+    // anchor the tooltip to the spot on the line under the pointer, from where the spot is laid out
+    const chartRect = chart.getBoundingClientRect(), spotRect = spot.getBoundingClientRect();
+    const left = spotRect.left + spotRect.width / 2 - chartRect.left + chart.scrollLeft;
+    const top = spotRect.top + spotRect.height / 2 - chartRect.top + chart.scrollTop;
     const flip = left > chart.clientWidth / 2;
     box.style.left = `${left + (flip ? -14 : 14)}px`;
     box.style.top = `${top - 10}px`;
