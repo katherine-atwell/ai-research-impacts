@@ -256,6 +256,9 @@ export function settingsControl(options, isChecked, onToggle) {
   return d;
 }
 
+// Read once at load: the page rewrites its own address as the view changes.
+const DEBUG_HOVER = new URLSearchParams(location.search).has("debug");
+
 // --- Hover for line charts ---------------------------------------------------------------------------
 
 // Hover follows the nearest *line* (distance to its drawn path), not the nearest data point, so a
@@ -301,6 +304,19 @@ export function lineHover(plot, chart, groups, {tip, threshold = 22} = {}) {
     return out;
   }
   const hide = () => { ring.style.display = "none"; spot.style.display = "none"; box.hidden = true; };
+  // ?debug in the page address shows where the code thinks the pointer is (magenta cross, drawn in the
+  // chart's own coordinates) and the numbers behind it, to diagnose a pointer/drawing offset.
+  const debug = DEBUG_HOVER;
+  let probe, readout;
+  if (debug) {
+    probe = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    for (const [k, v] of Object.entries({d: "M-9,0H9M0,-9V9", stroke: "#d6007f", "stroke-width": 2, fill: "none"})) probe.setAttribute(k, v);
+    probe.style.pointerEvents = "none";
+    probe.style.display = "none";
+    plot.append(probe);
+    readout = el("pre", {className: "hover-debug"});
+    document.body.append(readout);
+  }
   // Closest point on segment a-b to (px, py): its distance and how far along it is (0 to 1).
   const onSegment = (px, py, a, b) => {
     const dx = b.x - a.x, dy = b.y - a.y, len = dx * dx + dy * dy;
@@ -322,6 +338,21 @@ export function lineHover(plot, chart, groups, {tip, threshold = 22} = {}) {
   plot.addEventListener("pointerleave", hide);
   plot.addEventListener("pointermove", (ev) => {
     const {x: mx, y: my} = toPlot(ev);
+    if (debug) {
+      const rect = plot.getBoundingClientRect(), box = plot.viewBox.baseVal;
+      probe.setAttribute("transform", `translate(${mx},${my})`);
+      probe.style.display = "";
+      readout.textContent = [
+        `pointer client      ${ev.clientX.toFixed(1)}, ${ev.clientY.toFixed(1)}`,
+        `svg rect top/left   ${rect.top.toFixed(1)}, ${rect.left.toFixed(1)}`,
+        `svg rect w x h      ${rect.width.toFixed(1)} x ${rect.height.toFixed(1)}`,
+        `svg viewBox w x h   ${box.width} x ${box.height}`,
+        `plot coords (mx,my) ${mx.toFixed(1)}, ${my.toFixed(1)}`,
+        `y scale range       ${y.range.map((v) => v.toFixed(1)).join(" .. ")}`,
+        `page scroll Y       ${scrollY.toFixed(1)}   zoom ${devicePixelRatio}`,
+        `window              ${innerWidth} x ${innerHeight}`,
+      ].join("\n");
+    }
     let best = null;
     for (const l of lines) {
       if (l.path.length === 1) {
@@ -370,6 +401,7 @@ export function urlState(defaults) {
     state,
     save(values) {
       const p = new URLSearchParams();
+      if (DEBUG_HOVER) p.set("debug", "1");
       for (const [k, v] of Object.entries(values)) if (String(v) !== String(defaults[k])) p.set(k, v);
       const qs = p.toString();
       history.replaceState(null, "", qs ? `?${qs}${location.hash}` : location.pathname + location.hash);
