@@ -4,7 +4,6 @@
 const PAGES = [
   ["index.html", "Overview"],
   ["venues.html", "Venues"],
-  ["arxiv.html", "arXiv"],
   ["peer-review.html", "Peer review"],
   ["policies.html", "Policies"],
   ["publications.html", "Publications"],
