@@ -256,6 +256,18 @@ export function settingsControl(options, isChecked, onToggle) {
   return d;
 }
 
+// Ancestors whose CSS could make layout and pointer coordinates disagree (for the ?debug panel).
+function shiftingAncestors(node) {
+  const found = [];
+  for (let n = node.parentElement; n; n = n.parentElement) {
+    const css = getComputedStyle(n);
+    const odd = [css.transform !== "none" && "transform", css.zoom !== "1" && `zoom ${css.zoom}`, css.scale !== "none" && "scale",
+      css.position === "sticky" && "sticky", css.overflowY !== "visible" && `overflow-y ${css.overflowY}`].filter(Boolean);
+    if (odd.length) found.push(`${n.tagName.toLowerCase()}${n.className ? "." + String(n.className).split(" ")[0] : ""}: ${odd.join("/")}`);
+  }
+  return found.join("; ");
+}
+
 // Read once at load: the page rewrites its own address as the view changes.
 const DEBUG_HOVER = new URLSearchParams(location.search).has("debug");
 
@@ -309,11 +321,14 @@ export function lineHover(plot, chart, groups, {tip, threshold = 22} = {}) {
   const debug = DEBUG_HOVER;
   let probe, readout;
   if (debug) {
-    probe = document.createElementNS("http://www.w3.org/2000/svg", "path");
-    for (const [k, v] of Object.entries({d: "M-9,0H9M0,-9V9", stroke: "#d6007f", "stroke-width": 2, fill: "none"})) probe.setAttribute(k, v);
-    probe.style.pointerEvents = "none";
-    probe.style.display = "none";
-    plot.append(probe);
+    probe = {};
+    for (const [name, color] of [["box", "#d6007f"], ["calibrated", "#00a5b8"], ["ctm", "#e0a000"]]) {
+      probe[name] = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      for (const [k, v] of Object.entries({d: "M-9,0H9M0,-9V9", stroke: color, "stroke-width": 2, fill: "none"})) probe[name].setAttribute(k, v);
+      probe[name].style.pointerEvents = "none";
+      probe[name].style.display = "none";
+      plot.append(probe[name]);
+    }
     readout = el("pre", {className: "hover-debug"});
     document.body.append(readout);
   }
@@ -327,30 +342,61 @@ export function lineHover(plot, chart, groups, {tip, threshold = 22} = {}) {
   // Pointer position in the plot's own coordinates, from the svg's bounding box and viewBox
   // (the way Observable Plot does it); getScreenCTM is avoided because browsers disagree on it
   // when the page is scrolled or the svg sits in a scrolling container.
-  const toPlot = (ev) => {
+  const toPlotBox = (ev) => {
     const rect = plot.getBoundingClientRect(), box = plot.viewBox.baseVal;
     return {
       x: (ev.clientX - rect.left - plot.clientLeft) * (box.width / rect.width),
       y: (ev.clientY - rect.top - plot.clientTop) * (box.height / rect.height),
     };
   };
+  // Calibrated against two invisible reference marks at known plot positions: where the browser
+  // actually lays out the drawing, whatever scaling, letterboxing or offsets are involved.
+  const refs = ["0,0", `${plot.viewBox.baseVal.width},${plot.viewBox.baseVal.height}`].map((at) => {
+    const dot = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+    const [cx, cy] = at.split(",");
+    for (const [k, v] of Object.entries({cx, cy, r: 1, fill: "none"})) dot.setAttribute(k, v);
+    dot.style.pointerEvents = "none";
+    plot.append(dot);
+    return dot;
+  });
+  const toPlotCalibrated = (ev) => {
+    const [a, b] = refs.map((dot) => { const r = dot.getBoundingClientRect(); return {x: r.left + r.width / 2, y: r.top + r.height / 2}; });
+    const box = plot.viewBox.baseVal;
+    return {x: (ev.clientX - a.x) * box.width / (b.x - a.x), y: (ev.clientY - a.y) * box.height / (b.y - a.y)};
+  };
+  const toPlotCTM = (ev) => {
+    const point = plot.createSVGPoint();
+    point.x = ev.clientX;
+    point.y = ev.clientY;
+    return point.matrixTransform(plot.getScreenCTM().inverse());
+  };
+  const toPlot = toPlotBox;
 
   plot.addEventListener("pointerleave", hide);
   plot.addEventListener("pointermove", (ev) => {
     const {x: mx, y: my} = toPlot(ev);
     if (debug) {
       const rect = plot.getBoundingClientRect(), box = plot.viewBox.baseVal;
-      probe.setAttribute("transform", `translate(${mx},${my})`);
-      probe.style.display = "";
+      const found = {box: {x: mx, y: my}, calibrated: toPlotCalibrated(ev), ctm: toPlotCTM(ev)};
+      for (const [name, at] of Object.entries(found)) {
+        probe[name].setAttribute("transform", `translate(${at.x},${at.y})`);
+        probe[name].style.display = "";
+      }
+      const f = (at) => `${at.x.toFixed(0)}, ${at.y.toFixed(0)}`;
       readout.textContent = [
-        `pointer client      ${ev.clientX.toFixed(1)}, ${ev.clientY.toFixed(1)}`,
-        `svg rect top/left   ${rect.top.toFixed(1)}, ${rect.left.toFixed(1)}`,
-        `svg rect w x h      ${rect.width.toFixed(1)} x ${rect.height.toFixed(1)}`,
-        `svg viewBox w x h   ${box.width} x ${box.height}`,
-        `plot coords (mx,my) ${mx.toFixed(1)}, ${my.toFixed(1)}`,
-        `y scale range       ${y.range.map((v) => v.toFixed(1)).join(" .. ")}`,
-        `page scroll Y       ${scrollY.toFixed(1)}   zoom ${devicePixelRatio}`,
-        `window              ${innerWidth} x ${innerHeight}`,
+        `MAGENTA bounding box   ${f(found.box)}`,
+        `CYAN    calibrated     ${f(found.calibrated)}`,
+        `YELLOW  screen matrix  ${f(found.ctm)}`,
+        `pointer client         ${ev.clientX.toFixed(0)}, ${ev.clientY.toFixed(0)}`,
+        `svg rect top/left      ${rect.top.toFixed(0)}, ${rect.left.toFixed(0)}`,
+        `svg rect w x h         ${rect.width.toFixed(0)} x ${rect.height.toFixed(0)}`,
+        `svg viewBox w x h      ${box.width} x ${Math.round(box.height)}`,
+        `scroll Y / zoom        ${scrollY.toFixed(0)} / ${devicePixelRatio}`,
+        `window                 ${innerWidth} x ${innerHeight}`,
+        `browser                ${navigator.userAgent.match(/(Firefox|Edg|Chrome|Version)\/[\d.]+/)?.[0] ?? navigator.userAgent}`,
+        `pinch zoom             ${(window.visualViewport?.scale ?? 1).toFixed(2)}  offset ${(window.visualViewport?.offsetTop ?? 0).toFixed(0)}`,
+        `odd ancestors          ${shiftingAncestors(plot) || "none"}`,
+        `page address           ${location.search || "(no options)"}`,
       ].join("\n");
     }
     let best = null;
