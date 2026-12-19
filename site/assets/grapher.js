@@ -259,56 +259,102 @@ export function settingsControl(options, isChecked, onToggle) {
 // --- Hover for line charts ---------------------------------------------------------------------------
 
 // Hover follows the nearest *line* (distance to its drawn path), not the nearest data point, so a
-// sparse yearly series still gets a tooltip next to dense monthly ones. Shows a ring on the
-// series' point nearest the pointer and a tooltip with `tip(point, group)`.
+// sparse yearly series still gets a tooltip next to dense monthly ones. The tooltip sits on the
+// spot of the line under the pointer; the ring marks the data point it describes (the closer end of
+// the segment under the pointer), so the two never jump away from the cursor along a steep line.
 // groups: [{id, color, points: [{date, value, ...}]}]; call after the plot is in `chart`.
 export function lineHover(plot, chart, groups, {tip, threshold = 22} = {}) {
   const x = plot.scale("x"), y = plot.scale("y");
-  const lines = groups.map((grp) => ({
-    ...grp,
-    pts: grp.points.map((p) => ({p, x: x.apply(p.date), y: y.apply(p.value)}))
-      .filter((q) => Number.isFinite(q.x) && Number.isFinite(q.y)).sort((a, b) => a.x - b.x),
-  }));
+  const lines = groups.map((grp) => {
+    const pts = grp.points.map((p) => ({p, x: x.apply(p.date), y: y.apply(p.value)}))
+      .filter((q) => Number.isFinite(q.x) && Number.isFinite(q.y)).sort((a, b) => a.x - b.x);
+    return {...grp, pts, path: drawnPath(plot, grp.color) ?? pts};
+  });
   const ring = document.createElementNS("http://www.w3.org/2000/svg", "circle");
   ring.setAttribute("r", 6.5);
   ring.setAttribute("fill", "#f9eeff");
   ring.setAttribute("stroke-width", 2.5);
   ring.style.pointerEvents = "none";
   ring.style.display = "none";
-  plot.append(ring);
+  // a small dot on the line right under the pointer, so feedback stays with the cursor
+  const spot = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+  spot.setAttribute("r", 3.5);
+  spot.style.pointerEvents = "none";
+  spot.style.display = "none";
+  plot.append(ring, spot);
   const box = el("div", {className: "chart-tip"});
   box.hidden = true;
   chart.append(box);
 
-  const hide = () => { ring.style.display = "none"; box.hidden = true; };
-  const segmentDistance = (px, py, a, b) => {
+  // The line as drawn (smooth curves bow away from the chords between data points), sampled every ~3px.
+  function drawnPath(svg, color) {
+    const path = [...svg.querySelectorAll('g[aria-label="line"] path')].find((p) => p.getAttribute("stroke") === color);
+    if (!path) return null;
+    const length = path.getTotalLength(), m = path.getCTM();
+    const out = [];
+    for (let at = 0; at <= length; at += 3) {
+      const q = path.getPointAtLength(at);
+      out.push({x: m.a * q.x + m.c * q.y + m.e, y: m.b * q.x + m.d * q.y + m.f});
+    }
+    const end = path.getPointAtLength(length);
+    out.push({x: m.a * end.x + m.c * end.y + m.e, y: m.b * end.x + m.d * end.y + m.f});
+    return out;
+  }
+  const hide = () => { ring.style.display = "none"; spot.style.display = "none"; box.hidden = true; };
+  // Closest point on segment a-b to (px, py): its distance and how far along it is (0 to 1).
+  const onSegment = (px, py, a, b) => {
     const dx = b.x - a.x, dy = b.y - a.y, len = dx * dx + dy * dy;
     const t = len ? Math.max(0, Math.min(1, ((px - a.x) * dx + (py - a.y) * dy) / len)) : 0;
-    return Math.hypot(px - (a.x + t * dx), py - (a.y + t * dy));
+    const cx = a.x + t * dx, cy = a.y + t * dy;
+    return {d: Math.hypot(px - cx, py - cy), t, cx, cy};
   };
+  // Pointer position in the plot's own coordinates, whatever the browser did to scale or place the svg.
+  const toPlot = (ev) => {
+    const point = plot.createSVGPoint();
+    point.x = ev.clientX;
+    point.y = ev.clientY;
+    return point.matrixTransform(plot.getScreenCTM().inverse());
+  };
+
   plot.addEventListener("pointerleave", hide);
   plot.addEventListener("pointermove", (ev) => {
-    const rect = plot.getBoundingClientRect();
-    const k = +plot.getAttribute("width") / rect.width; // the svg may be shrunk by CSS
-    const mx = (ev.clientX - rect.left) * k, my = (ev.clientY - rect.top) * k;
+    const {x: mx, y: my} = toPlot(ev);
     let best = null;
     for (const l of lines) {
-      let d = l.pts.length === 1 ? Math.hypot(mx - l.pts[0].x, my - l.pts[0].y) : Infinity;
-      for (let i = 1; i < l.pts.length; i++) d = Math.min(d, segmentDistance(mx, my, l.pts[i - 1], l.pts[i]));
-      if (d < (best?.d ?? threshold)) best = {l, d};
+      if (l.path.length === 1) {
+        const d = Math.hypot(mx - l.path[0].x, my - l.path[0].y);
+        if (d < (best?.d ?? threshold)) best = {l, d, cx: l.path[0].x, cy: l.path[0].y};
+        continue;
+      }
+      for (let i = 1; i < l.path.length; i++) {
+        const seg = onSegment(mx, my, l.path[i - 1], l.path[i]);
+        if (seg.d < (best?.d ?? threshold)) best = {l, d: seg.d, cx: seg.cx, cy: seg.cy};
+      }
     }
     if (!best) return hide();
-    const q = best.l.pts.reduce((a, b) => (Math.abs(b.x - mx) < Math.abs(a.x - mx) ? b : a));
-    ring.setAttribute("cx", q.x);
-    ring.setAttribute("cy", q.y);
+    // the data point nearest, along the line, to the spot under the pointer
+    best.q = best.l.pts.reduce((a, b) => (Math.abs(b.x - best.cx) < Math.abs(a.x - best.cx) ? b : a));
+    ring.setAttribute("cx", best.q.x);
+    ring.setAttribute("cy", best.q.y);
     ring.setAttribute("stroke", best.l.color);
     ring.style.display = "";
-    const [first, ...rest] = tip(q.p, best.l).split("\n");
+    spot.setAttribute("cx", best.cx);
+    spot.setAttribute("cy", best.cy);
+    spot.setAttribute("fill", best.l.color);
+    spot.style.display = "";
+    const [first, ...rest] = tip(best.q.p, best.l).split("\n");
     box.replaceChildren(el("strong", {textContent: first}), ...rest.map((line) => el("div", {textContent: line})));
     box.hidden = false;
-    const left = q.x / k, flip = left > rect.width / 2;
-    box.style.left = `${left + (flip ? -12 : 12)}px`;
-    box.style.top = `${q.y / k - 8}px`;
+    // anchor the tooltip to the spot on the line under the pointer, found by where it is on screen
+    const chartRect = chart.getBoundingClientRect();
+    const anchor = plot.createSVGPoint();
+    anchor.x = best.cx;
+    anchor.y = best.cy;
+    const screen = anchor.matrixTransform(plot.getScreenCTM());
+    const left = screen.x - chartRect.left + chart.scrollLeft, top = screen.y - chartRect.top + chart.scrollTop;
+    const flip = left > chart.clientWidth / 2;
+    box.style.left = `${left + (flip ? -14 : 14)}px`;
+    box.style.top = `${top - 10}px`;
     box.style.transform = `translate(${flip ? "-100%" : "0"}, -100%)`;
   });
 }
