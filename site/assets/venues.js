@@ -1,5 +1,6 @@
 import {loadAll, buildVenueSeries} from "./data.js";
-import {renderChrome, radioGroup, el, COLORS, tableFrom} from "./common.js";
+import {renderChrome, el, COLORS, tableFrom} from "./common.js";
+import {grapher, selectControl, switchControl, urlState} from "./grapher.js";
 
 renderChrome();
 
@@ -22,9 +23,27 @@ const METRICS = {
     note: "Share of papers with at least one author who has 5 or more papers at the same venue that year."},
 };
 
-const state = {metric: "accepted", sharedAxis: false};
 const data = await loadAll();
 const venues = buildVenueSeries(data);
+const url = urlState({metric: "accepted", axis: "own", venues: "", time: ""});
+const fromUrl = url.state.venues.split("~").filter((v) => venues.some((s) => s.id === v));
+const state = {
+  metric: METRICS[url.state.metric] ? url.state.metric : "accepted",
+  sharedAxis: url.state.axis === "shared",
+  venues: new Set(fromUrl.length ? fromUrl : venues.map((s) => s.id)),
+};
+const allYears = d3.range(2020, d3.max(venues, (s) => d3.max(s.points, (p) => p.year)) + 1);
+
+const g = grapher(document.getElementById("grapher"), {
+  title: "Venues, year by year",
+  subtitle: "Papers, submissions, acceptance rates and authors at each conference since 2020, one small chart per venue.",
+  source: "DBLP; the venues' published figures (compiled by Katherine Atwell)",
+  sidebar: {title: "Select venues", valueLabel: "Latest value"},
+  onChange: render,
+});
+g.filename = "venues";
+const [t0, t1] = url.state.time.split("..").map(Number);
+g.setTimeline(allYears, [allYears.includes(t0) ? t0 : allYears[0], allYears.includes(t1) ? t1 : allYears.at(-1)]);
 
 function value(series, point, metric) {
   if (metric in point) return point[metric]; // accepted (from DBLP), submissions, rate, deskRejected
@@ -37,35 +56,55 @@ const CAVEATS = {
 };
 
 function render() {
-  radioGroup(document.getElementById("metric"), "metric", Object.entries(METRICS).map(([k, m]) => [k, m.label]),
-    state.metric, (v) => { state.metric = v; render(); });
-  radioGroup(document.getElementById("axis"), "axis", [["own", "Each venue its own scale"], ["shared", "Same scale for all"]],
-    state.sharedAxis ? "shared" : "own", (v) => { state.sharedAxis = v === "shared"; render(); });
+  g.controls.replaceChildren(
+    selectControl("Show", Object.entries(METRICS).map(([k, m]) => [k, m.label]), state.metric, (v) => { state.metric = v; render(); }),
+    switchControl("Each its own scale", "Same scale", state.sharedAxis, (on) => { state.sharedAxis = on; render(); }),
+  );
   const m = METRICS[state.metric];
-  document.getElementById("metric-note").textContent = m.note;
+  url.save({metric: state.metric, axis: state.sharedAxis ? "shared" : "own",
+    venues: state.venues.size === venues.length ? "" : [...state.venues].join("~"),
+    time: g.range[0] === allYears[0] && g.range[1] === allYears.at(-1) ? "" : g.range.join("..")});
+  g.note.innerHTML = `<strong>Note:</strong> ${m.note}`;
+  g.caption.innerHTML = `<strong>${m.label}</strong> by conference year`;
 
-  const rows = venues.flatMap((s) => s.points.map((p) => ({venue: s.id, group: s.group, year: p.year,
-    value: value(s, p, state.metric), basis: p.basis, note: p.note, source: p.source})));
-  const shown = rows.filter((r) => r.value != null);
+  const years = d3.range(g.range[0], g.range[1] + 1);
+  const rows = venues.flatMap((s) => s.points.filter((p) => p.year >= g.range[0] && p.year <= g.range[1])
+    .map((p) => ({venue: s.id, group: s.group, year: p.year,
+      value: value(s, p, state.metric), basis: p.basis, note: p.note, source: p.source})));
+  const selected = venues.filter((s) => state.venues.has(s.id));
+  const shown = rows.filter((r) => r.value != null && state.venues.has(r.venue));
   const yMax = state.sharedAxis ? d3.max(shown, (r) => r.value) : null;
-  const years = d3.range(d3.min(rows, (r) => r.year), d3.max(rows, (r) => r.year) + 1);
 
-  const host = document.getElementById("panels");
-  host.replaceChildren();
+  g.setEntities({
+    items: venues.map((s) => ({id: s.id, label: s.label, group: s.group,
+      value: rows.filter((r) => r.venue === s.id && r.value != null).at(-1)?.value ?? null})),
+    groups: GROUP_ORDER,
+    isSelected: (id) => state.venues.has(id),
+    colorOf: () => COLORS.bar,
+    format: (v) => d3.format(m.format === "," ? ",.0f" : m.format)(v),
+    onToggle: (id, on) => { on ? state.venues.add(id) : state.venues.delete(id); render(); },
+  });
+  g.csv = () => rows.filter((r) => state.venues.has(r.venue)).map((r) => ({venue: r.venue, year: r.year, [state.metric]: r.value}));
+
+  if (g.tab === "table") {
+    g.table.replaceChildren(tableFrom([
+      {key: "venue", label: "Venue"}, {key: "year", label: "Year"},
+      {key: "value", label: m.label, format: (v) => (v == null ? "–" : d3.format(m.format)(v))},
+      {key: "source", label: "Source", format: (v) => (v ? `<a href="${v}">source</a>` : m.source === "dblp" ? "DBLP" : "")},
+    ], rows.filter((r) => state.venues.has(r.venue))));
+    return;
+  }
+  if (!selected.length) { g.chart.replaceChildren(el("p", {className: "note"}, "Select a venue in the list.")); return; }
+  const out = [];
   for (const group of GROUP_ORDER) {
-    const groupVenues = venues.filter((s) => s.group === group);
+    const groupVenues = selected.filter((s) => s.group === group);
     if (!groupVenues.length) continue;
-    host.append(el("h2", {className: "panel-group"}, group));
+    out.push(el("h2", {className: "panel-group"}, group));
     const grid = el("div", {className: "panel-grid"});
     for (const s of groupVenues) grid.append(panel(s, rows.filter((r) => r.venue === s.id), years, yMax, m));
-    host.append(grid);
+    out.push(grid);
   }
-
-  document.getElementById("table").replaceChildren(tableFrom([
-    {key: "venue", label: "Venue"}, {key: "year", label: "Year"},
-    {key: "value", label: m.label, format: (v) => (v == null ? "–" : d3.format(m.format)(v))},
-    {key: "source", label: "Source", format: (v) => (v ? `<a href="${v}">source</a>` : m.source === "dblp" ? "DBLP" : "")},
-  ], rows));
+  g.chart.replaceChildren(...out);
 }
 
 function panel(series, rows, years, yMax, m) {

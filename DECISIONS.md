@@ -48,6 +48,16 @@ Choices made while building milestone 2 without Kate on December 17, 2026. Each 
 
 22. **Written from the docs and plan**: sources, definitions, checks, known limits and update schedule.
 
+## Grapher layout (December 19, after "make it look more like Our World in Data")
+
+23. **Every chart sits in one frame** (`site/assets/grapher.js`): title and subtitle, Chart/Table tabs, controls on the right, the chart, a time-range slider with play, then source, note and four buttons (CSV, PNG, copy link, full screen). The plum/lavender theme stays.
+24. **A searchable selection sidebar** replaces the venue chips, with "Selected" at the top, groups below, sort by name or value, and a light bar behind each row showing its value. On phones it moves under the chart.
+25. **The relative view now rebases to the start of the timeline** (dragging the start year changes the base), as OWID's relative mode does. Before, the base was always each series' first year.
+26. **Each view is saved in the URL** (metric, scale, selection, years), so the share button copies a link to exactly what's on screen.
+27. **The arXiv page's two charts became one**, switched with "Show: Papers per month / Share of all CS".
+28. **"Settings" menu** holds the release and policy marker toggles; the release key moved to its own box under the chart.
+29. **"What you should know about this data" sections** (Overview, arXiv) answer common questions in plain language.
+
 ## Not done yet
 
 - Dark mode: the site uses your website's fixed light-window theme, so there is no dark mode.

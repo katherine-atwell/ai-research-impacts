@@ -15,24 +15,20 @@
 <body>
   <div class="page">
     <header id="site-header"></header>
-    <main class="window" aria-labelledby="t1">
-      <div class="window__bar"><span id="t1">New arXiv papers per month</span></div>
-      <div class="controls">
-        <fieldset class="control-group"><legend>Scale</legend><div class="choices" id="scale"></div></fieldset>
-        <fieldset class="control-group"><legend>Smoothing</legend><div class="choices" id="smooth"></div></fieldset>
-        <fieldset class="control-group"><legend>Categories</legend><div class="choices" id="cats"></div></fieldset>
-      </div>
-      <div class="legend" id="legend"></div>
-      <div class="chart" id="chart"></div>
-      <p class="note">A paper counts toward a category if it is listed there as its primary category or as a cross-list, and toward the month its first version was submitted. "All CS" means any cs.* category.</p>
-    </main>
-    <section class="window" aria-labelledby="t2">
-      <div class="window__bar"><span id="t2">Share of all computer science</span></div>
-      <div class="legend" id="legend-share"></div>
-      <div class="chart" id="chart-share"></div>
-      <p class="note">Each category's monthly papers as a share of all cs.* papers, as a 12-month rolling average. Papers can be cross-listed in several categories, so shares can add up to more than 100%.</p>
-      <details class="table-view"><summary>Show the data as a table</summary><div class="table-wrap" id="table"></div></details>
+    <main id="grapher" aria-label="New arXiv papers"></main>
+
+    <section class="window faq" aria-labelledby="faq-title">
+      <h2 id="faq-title">What you should know about this data</h2>
+      <details>
+        <summary>How are papers counted?</summary>
+        <div><p>Counts come from the arXiv API: the number of papers whose first version was submitted in each month and that are listed in the category, as their primary category or as a cross-list. Later versions of a paper aren't counted again.</p></div>
+      </details>
+      <details>
+        <summary>Why can shares add up to more than 100%?</summary>
+        <div><p>A paper on, say, language models is often listed in both cs.CL and cs.LG, and counts toward both. Shares are each category's papers divided by all cs.* papers that month.</p></div>
+      </details>
     </section>
+
     <footer id="site-footer"></footer>
   </div>
   <script type="module" src="assets/arxiv.js"></script>

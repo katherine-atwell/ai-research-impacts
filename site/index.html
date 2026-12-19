@@ -16,39 +16,36 @@
   <div class="page">
     <header id="site-header"></header>
 
-    <main class="window" aria-labelledby="chart-title">
-      <div class="window__bar"><span id="chart-title">Research output over time</span></div>
+    <main id="grapher" aria-label="Research output over time"></main>
 
-      <div class="controls" id="controls">
-        <fieldset class="control-group">
-          <legend>Show</legend>
-          <div class="choices" id="metric"></div>
-        </fieldset>
-        <fieldset class="control-group">
-          <legend>Scale</legend>
-          <div class="choices" id="scale"></div>
-        </fieldset>
-        <fieldset class="control-group">
-          <legend>Markers</legend>
-          <div class="choices" id="markers"></div>
-        </fieldset>
-      </div>
-      <div class="controls" id="venues"></div>
-
-      <div class="legend" id="legend" aria-live="polite"></div>
-      <div class="chart" id="chart"></div>
+    <section class="window" aria-labelledby="events-title">
+      <div class="window__bar"><span id="events-title">Model and tool releases on the chart</span></div>
       <ol class="event-key" id="events-key" aria-label="Model and tool releases"></ol>
-      <p class="note" id="chart-note"></p>
-
-      <details class="table-view">
-        <summary>Show the data as a table</summary>
-        <div class="table-wrap" id="table"></div>
-      </details>
-    </main>
+    </section>
 
     <section class="window" aria-labelledby="policies-title">
       <div class="window__bar"><span id="policies-title">Policies at the selected venues</span></div>
       <div class="cards" id="policies"></div>
+    </section>
+
+    <section class="window faq" aria-labelledby="faq-title">
+      <h2 id="faq-title">What you should know about this data</h2>
+      <details>
+        <summary>Why are conferences plotted at their deadlines?</summary>
+        <div><p>A conference's submission count reflects what researchers were doing before its deadline, not when the conference met. Placing each year at its main deadline lines the counts up with model releases. Where the deadline isn't known, the venue's usual deadline is used and the dot is hollow.</p></div>
+      </details>
+      <details>
+        <summary>What does "relative change" mean?</summary>
+        <div><p>Each series is divided by its value in the first year of the selected range and multiplied by 100, so every line starts at 100 and venues of very different sizes can be compared. Drag the start of the timeline to change the base year. If a venue has no figure for the base year, its first year with data is used and the legend says so. For arXiv, the base is that year's monthly average.</p></div>
+      </details>
+      <details>
+        <summary>Where do the numbers come from?</summary>
+        <div><p>Submissions and acceptance rates come only from the venues' own published figures (front matter, blog posts, fact sheets). Accepted papers are counted from DBLP. arXiv counts come from the arXiv API. Years with no official figure are left blank rather than filled from third-party sites. See <a href="methods.html">Methods</a>.</p></div>
+      </details>
+      <details>
+        <summary>Does this show that AI caused the growth?</summary>
+        <div><p>No. The chart shows timing. Submission growth also reflects the field's growth, new venues and tracks, and policy changes such as submission caps. Release markers are there to help read the timing, not to suggest a cause.</p></div>
+      </details>
     </section>
 
     <footer id="site-footer"></footer>

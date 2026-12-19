@@ -1,10 +1,10 @@
 import {loadAll, buildVenueSeries, buildArxivSeries, indexed} from "./data.js";
-import {renderChrome} from "./common.js";
+import {renderChrome, el, tableFrom} from "./common.js";
+import {grapher, selectControl, switchControl, settingsControl, urlState} from "./grapher.js";
 
 renderChrome();
 
 const SLOTS = 8;
-const DEFAULT_SELECTION = ["ICLR", "NeurIPS", "ACL", "EMNLP", "CHI", "arxiv:cs"];
 const GROUP_ORDER = ["AI", "NLP", "NLP (Findings)", "HCI", "arXiv"];
 const METRICS = {
   submissions: {label: "Submissions", axis: "Submissions"},
@@ -17,106 +17,69 @@ const EVENT_MERGE_DAYS = 35;
 const css = getComputedStyle(document.documentElement);
 const slotColor = (slot) => css.getPropertyValue(`--series-${slot + 1}`).trim();
 
+// Everything a viewer can change lives in the URL, so a link reproduces the view.
+const url = urlState({
+  metric: "submissions", scale: "index", venues: "ICLR~NeurIPS~ACL~EMNLP~CHI~arxiv:cs",
+  time: "", releases: "1", policies: "1",
+});
 const state = {
-  metric: "submissions",
-  scale: "index",
-  showEvents: true,
-  showPolicies: true,
+  metric: METRICS[url.state.metric] ? url.state.metric : "submissions",
+  scale: url.state.scale === "actual" ? "actual" : "index",
+  showEvents: url.state.releases !== "0",
+  showPolicies: url.state.policies !== "0",
   slots: new Map(), // series id -> color slot; a series keeps its color while selected
 };
+if (state.metric === "rate") state.scale = "actual";
 
 const data = await loadAll();
 const allSeries = [...buildVenueSeries(data), ...buildArxivSeries(data)].filter((s) => s.headline);
 const seriesById = new Map(allSeries.map((s) => [s.id, s]));
 const events = mergeEvents(data.events.map((e) => ({...e, date: new Date(e.date + "T00:00:00")})));
 const policies = data.policies.map((p, i) => ({...p, anchor: `p-${i}`}));
+const years = d3.range(2020, d3.max(allSeries, (s) => d3.max(s.points, (p) => p.year)) + 1);
 
-for (const id of DEFAULT_SELECTION) select(id);
+for (const id of url.state.venues.split("~")) if (seriesById.has(id)) select(id);
+
+const g = grapher(document.getElementById("grapher"), {
+  title: "Research output in AI, NLP and HCI since 2020",
+  subtitle: "Papers submitted to and accepted at major conferences, and new arXiv papers, with the release of "
+    + "major AI models and tools and the policies venues adopted in response.",
+  source: "DBLP; arXiv API; the venues' published figures (compiled by Katherine Atwell)",
+  sidebar: {title: "Select venues", valueLabel: "Latest value"},
+  onChange: render,
+});
+g.filename = "ai-research-output";
+const [t0, t1] = url.state.time.split("..").map(Number);
+g.setTimeline(years, [years.includes(t0) ? t0 : years[0], years.includes(t1) ? t1 : years.at(-1)]);
+
 renderControls();
 render();
 
 function select(id) {
   if (state.slots.has(id) || state.slots.size >= SLOTS) return;
   const used = new Set(state.slots.values());
-  const free = [...Array(SLOTS).keys()].find((s) => !used.has(s));
-  state.slots.set(id, free);
+  state.slots.set(id, [...Array(SLOTS).keys()].find((s) => !used.has(s)));
 }
 
 function hasMetric(series, metric) {
   return series.points.some((p) => p[metric] != null);
 }
 
-function radioGroup(el, name, options, current, onChange) {
-  el.replaceChildren(...options.map(([value, label]) => {
-    const chip = document.createElement("label");
-    chip.className = "chip";
-    chip.innerHTML = `<input type="radio" name="${name}" value="${value}"> ${label}`;
-    const input = chip.querySelector("input");
-    input.checked = value === current;
-    input.addEventListener("change", () => onChange(value));
-    return chip;
-  }));
-}
-
 function renderControls() {
-  radioGroup(document.getElementById("metric"), "metric",
-    Object.entries(METRICS).map(([k, m]) => [k, m.label]), state.metric,
-    (v) => { state.metric = v; if (v === "rate") state.scale = "actual"; renderControls(); render(); });
-
-  radioGroup(document.getElementById("scale"), "scale",
-    [["index", "Relative to first year (= 100)"], ["actual", "Actual numbers"]], state.scale,
-    (v) => { state.scale = v; render(); });
-  for (const input of document.querySelectorAll('#scale input')) {
-    input.disabled = state.metric === "rate" && input.value === "index";
-    input.closest(".chip").dataset.disabled = input.disabled;
-  }
-
-  const markers = document.getElementById("markers");
-  markers.replaceChildren(...[["showEvents", "Model and tool releases"], ["showPolicies", "Venue policies"]].map(([key, label]) => {
-    const chip = document.createElement("label");
-    chip.className = "chip";
-    chip.innerHTML = `<input type="checkbox"> ${label}`;
-    const input = chip.querySelector("input");
-    input.checked = state[key];
-    input.addEventListener("change", () => { state[key] = input.checked; render(); });
-    return chip;
-  }));
-
-  const venues = document.getElementById("venues");
-  const groups = d3.group(allSeries, (s) => s.group);
-  venues.replaceChildren(...GROUP_ORDER.filter((g) => groups.has(g)).map((group) => {
-    const fs = document.createElement("fieldset");
-    fs.className = "control-group";
-    fs.innerHTML = `<legend>${group}</legend><div class="choices"></div>`;
-    fs.querySelector(".choices").append(...groups.get(group).map(venueChip));
-    return fs;
-  }));
-}
-
-function venueChip(series) {
-  const chip = document.createElement("label");
-  chip.className = "chip";
-  const available = hasMetric(series, state.metric);
-  const selected = state.slots.has(series.id);
-  const full = state.slots.size >= SLOTS && !selected;
-  chip.innerHTML = `<input type="checkbox"> <span class="swatch"></span> ${series.label}`;
-  const input = chip.querySelector("input");
-  input.checked = selected;
-  input.disabled = !available || full;
-  chip.dataset.disabled = input.disabled;
-  if (!available) chip.title = `No ${METRICS[state.metric].label.toLowerCase()} data for ${series.label}`;
-  else if (full) chip.title = `Up to ${SLOTS} series at a time; deselect one first`;
-  if (selected) {
-    const sw = chip.querySelector(".swatch");
-    sw.style.background = slotColor(state.slots.get(series.id));
-    sw.style.borderColor = "transparent";
-  }
-  input.addEventListener("change", () => {
-    if (input.checked) select(series.id); else state.slots.delete(series.id);
-    renderControls();
-    render();
-  });
-  return chip;
+  g.controls.replaceChildren(
+    selectControl("Show", Object.entries(METRICS).map(([k, m]) => [k, m.label]), state.metric, (v) => {
+      state.metric = v;
+      if (v === "rate") state.scale = "actual";
+      renderControls();
+      render();
+    }),
+    switchControl("Actual numbers", "Relative change", state.scale === "index", (on) => {
+      state.scale = on ? "index" : "actual";
+      render();
+    }, {disabled: state.metric === "rate", title: state.metric === "rate" ? "Acceptance rates are shown as they are" : ""}),
+    settingsControl([["showEvents", "Model and tool releases"], ["showPolicies", "Venue policies"]],
+      (k) => state[k], (k, on) => { state[k] = on; render(); }),
+  );
 }
 
 function mergeEvents(list) {
@@ -130,19 +93,17 @@ function mergeEvents(list) {
   return merged.map((m, i) => ({...m, n: String(i + 1)}));
 }
 
-function visibleSeries() {
-  return [...state.slots.keys()]
-    .map((id) => seriesById.get(id))
-    .filter((s) => s && hasMetric(s, state.metric));
+function inRange(p) {
+  return p.year >= g.range[0] && p.year <= g.range[1];
 }
 
+// A series' points in the selected years. In the relative view, the base (= 100) is the first
+// year in the selected range that has data, so dragging the start of the timeline rebases the chart.
 function seriesPoints(series) {
   const key = state.metric;
-  if (state.scale === "index" && key !== "rate") {
-    const {baseYear, points} = indexed(series, key);
-    return {baseYear, points};
-  }
-  return {baseYear: null, points: series.points.filter((p) => p[key] != null).map((p) => ({...p, value: p[key]}))};
+  const inWindow = {...series, points: series.points.filter(inRange)};
+  if (state.scale === "index" && key !== "rate") return indexed(inWindow, key);
+  return {baseYear: null, points: inWindow.points.filter((p) => p[key] != null).map((p) => ({...p, value: p[key]}))};
 }
 
 function fmtValue(v) {
@@ -150,8 +111,32 @@ function fmtValue(v) {
   return state.scale === "index" ? d3.format(".0f")(v) : d3.format(",")(Math.round(v));
 }
 
+// The value beside each venue in the sidebar: change over the range (relative view), otherwise
+// the latest value. arXiv is monthly, so its latest value is the last year's monthly average.
+function sidebarValue(series) {
+  if (!hasMetric(series, state.metric)) return null;
+  const {points} = seriesPoints(series);
+  if (!points.length) return null;
+  const lastYear = points.at(-1).year;
+  if (state.scale === "index" && state.metric !== "rate" && lastYear === points[0].year) return null;
+  const last = series.kind === "arxiv" ? d3.mean(points.filter((p) => p.year === lastYear), (p) => p.value) : points.at(-1).value;
+  return state.scale === "index" && state.metric !== "rate" ? last / 100 - 1 : last;
+}
+
+function sidebarFormat(v, item) {
+  if (state.metric === "rate") return d3.format(".0%")(v);
+  if (state.scale === "index") return (v > 0 ? "+" : "") + d3.format(".0%")(v);
+  return d3.format(",.0f")(v) + (item.kind === "arxiv" ? "/mo" : "");
+}
+
 function render() {
-  const shown = visibleSeries();
+  url.save({
+    metric: state.metric, scale: state.scale, venues: [...state.slots.keys()].join("~"),
+    time: g.range[0] === years[0] && g.range[1] === years.at(-1) ? "" : g.range.join(".."),
+    releases: state.showEvents ? "1" : "0", policies: state.showPolicies ? "1" : "0",
+  });
+
+  const shown = [...state.slots.keys()].map((id) => seriesById.get(id)).filter((s) => s && hasMetric(s, state.metric));
   const rows = [];
   const bases = new Map();
   for (const s of shown) {
@@ -161,18 +146,42 @@ function render() {
     for (const p of points) rows.push({...p, id: s.id, label: s.label, kind: s.kind, color});
   }
 
+  g.setEntities({
+    items: allSeries.map((s) => ({id: s.id, label: s.label, group: s.group, kind: s.kind,
+      available: hasMetric(s, state.metric), value: sidebarValue(s)})),
+    groups: GROUP_ORDER,
+    max: SLOTS,
+    isSelected: (id) => state.slots.has(id),
+    colorOf: (id) => slotColor(state.slots.get(id)),
+    format: sidebarFormat,
+    unavailable: `No ${METRICS[state.metric].label.toLowerCase()} figures`,
+    onToggle: (id, on) => { if (on) select(id); else state.slots.delete(id); render(); },
+  });
+
+  g.caption.innerHTML = `<strong>${METRICS[state.metric].axis}</strong>`
+    + (state.metric === "rate" ? " (accepted ÷ submitted, as published by each venue)"
+      : state.scale === "index" ? ` (relative to ${g.range[0]} = 100; arXiv: ${g.range[0]} monthly average = 100)`
+      : state.metric === "submissions" ? " (conferences: per year; arXiv: new papers per month)" : " (main track, per year)");
+  g.note.innerHTML = "<strong>Note:</strong> " + [
+    "Conferences are plotted at each year's main submission deadline; hollow dots mark approximate deadlines.",
+    state.metric === "rate" ? "Venues define submissions differently (hover for how)." : "",
+    state.metric === "accepted" ? "Accepted papers are main-track counts from DBLP, which match official figures within about 1%." : "",
+    "AAAI and IJCAI are on the Venues page only: their counts include other tracks.",
+  ].filter(Boolean).join(" ");
+
   renderLegend(shown, bases);
   renderEventKey();
-  renderTable(shown, rows);
   renderPolicies(shown);
+  g.csv = () => rows.map((r) => ({series: r.label, period: r.kind === "arxiv" ? r.month : r.year,
+    [state.metric]: r[state.metric], ...(state.scale === "index" && state.metric !== "rate" ? {relative: +r.value.toFixed(1)} : {})}));
 
-  const chart = document.getElementById("chart");
+  if (g.tab === "table") { renderTable(rows); return; }
   if (!rows.length) {
-    chart.replaceChildren(Object.assign(document.createElement("p"), {className: "note", textContent: "Select a venue to see its data."}));
+    g.chart.replaceChildren(el("p", {className: "note"}, shown.length ? "No data in the selected years." : "Select a venue in the list to see its data."));
     return;
   }
 
-  const width = Math.max(chart.clientWidth, 640);
+  const width = g.width();
   const conf = rows.filter((r) => r.kind === "conference");
   const ends = shown.length <= 4 ? d3.rollups(rows, (v) => v.at(-1), (r) => r.id).map(([, r]) => r) : [];
   const tipText = (r) => [
@@ -183,51 +192,42 @@ function render() {
     r.basis ? `Submissions counted as: ${r.basis.replace("_", " ")}` : "",
   ].filter(Boolean).join("\n");
 
-  const policyMarks = state.showPolicies ? policyPoints(rows) : [];
+  const [xMin, xMax] = d3.extent(rows, (r) => r.date);
+  const shownEvents = state.showEvents ? events.filter((e) => e.date >= xMin && e.date <= xMax) : [];
   const marks = [
     Plot.gridY({stroke: "#bfb4f2", strokeOpacity: 1}),
     state.metric === "rate" ? Plot.ruleY([0], {stroke: "#9a86c8"}) : null,
-    state.showEvents ? Plot.ruleX(events, {x: "date", stroke: "#9a86c8", strokeWidth: 1.5, strokeDasharray: "4,4"}) : null,
-    state.showEvents ? Plot.dot(events, {x: "date", frameAnchor: "top", dy: 2, r: 8, fill: "#9085c0", stroke: "#f9eeff", strokeWidth: 2,
-      title: (e) => e.items.map((i) => `${i.label} (${d3.timeFormat("%b %-d, %Y")(i.date)})`).join("\n")}) : null,
-    state.showEvents ? Plot.text(events, {x: "date", frameAnchor: "top", dy: 2, text: "n", fill: "#ffffff", fontSize: 10, fontWeight: 600}) : null,
+    state.scale === "index" && state.metric !== "rate" ? Plot.ruleY([100], {stroke: "#9a86c8"}) : null,
+    Plot.ruleX(shownEvents, {x: "date", stroke: "#9a86c8", strokeWidth: 1.5, strokeDasharray: "4,4"}),
+    Plot.dot(shownEvents, {x: "date", frameAnchor: "top", dy: -12, r: 8, fill: "#9085c0", stroke: "#f9eeff", strokeWidth: 2,
+      title: (e) => e.items.map((i) => `${i.label} (${d3.timeFormat("%b %-d, %Y")(i.date)})`).join("\n")}),
+    Plot.text(shownEvents, {x: "date", frameAnchor: "top", dy: -12, text: "n", fill: "#ffffff", fontSize: 10, fontWeight: 600}),
     // arXiv is monthly and noisy: straight, thinner lines so it reads as background to the conference lines
     Plot.line(rows.filter((r) => r.kind === "arxiv"), {x: "date", y: "value", z: "id", stroke: "color", strokeWidth: 1.5, strokeOpacity: 0.85}),
     Plot.line(conf, {x: "date", y: "value", z: "id", stroke: "color", strokeWidth: 2, curve: "monotone-x"}),
     Plot.dot(conf, {x: "date", y: "value", fill: (r) => (r.approximate ? "#f9eeff" : r.color), stroke: (r) => (r.approximate ? r.color : "#f9eeff"), strokeWidth: 2, r: 4.5}),
-    Plot.dot(policyMarks, {
+    state.showPolicies ? Plot.dot(policyPoints(rows), {
       x: "date", y: "value", symbol: "diamond", r: 7, fill: "#ffffff", stroke: "color", strokeWidth: 2,
       href: (d) => `policies.html#${d.anchor}`, title: (d) => `${d.venue} policy (${d.effective}): ${d.policy}`,
-    }),
+    }) : null,
     ends.length ? Plot.text(ends, {x: "date", y: "value", text: "label", dx: 8, textAnchor: "start", fontSize: 12, fill: "#222222"}) : null,
     Plot.tip(rows, Plot.pointer({x: "date", y: "value", title: tipText, fontSize: 12})),
   ].filter(Boolean);
 
-  const plot = Plot.plot({
+  g.chart.replaceChildren(Plot.plot({
     width,
-    height: 460,
-    marginTop: 24,
-    marginLeft: 56,
+    height: Math.min(480, Math.max(300, width * 0.55)),
+    marginTop: 30,
+    marginLeft: 52,
     marginRight: ends.length ? 110 : 24,
     style: {background: "transparent", fontSize: "12px", color: "#52496a"},
-    x: {type: "time", label: null, nice: false},
+    x: {type: "time", label: null, nice: false, ticks: Math.max(3, Math.floor(width / 110))},
     y: {
-      label: state.metric === "rate" ? METRICS.rate.axis
-        : state.scale === "index" ? `${METRICS[state.metric].axis}, relative to first year (= 100)` : METRICS[state.metric].axis,
-      grid: false, zero: state.metric === "rate",
+      label: null, grid: false, zero: state.metric === "rate",
       tickFormat: state.metric === "rate" ? ".0%" : state.scale === "index" ? "d" : "~s",
     },
     marks,
-  });
-  chart.replaceChildren(plot);
-
-  document.getElementById("chart-note").textContent = [
-    "Conferences are plotted at each year's main submission deadline; hollow dots mark approximate deadlines.",
-    state.metric === "rate" ? "Acceptance rates use each venue's own figures; venues define submissions differently (hover for how)." : "",
-    state.metric === "submissions" ? "Submissions are the venues' published figures (arXiv: new papers per month)." : "",
-    state.metric === "accepted" ? "Accepted papers are main-track counts from DBLP, which match official figures within about 1%." : "",
-    "AAAI and IJCAI are on the Venues page only: their counts include other tracks.",
-  ].filter(Boolean).join(" ");
+  }));
 }
 
 function policyPoints(rows) {
@@ -239,6 +239,7 @@ function policyPoints(rows) {
     let point;
     if (p.effective.length > 4) {
       const when = new Date(p.effective.length === 7 ? p.effective + "-15" : p.effective);
+      if (when < series[0].date || when > series.at(-1).date) continue;
       point = series.reduce((a, b) => (Math.abs(b.date - when) < Math.abs(a.date - when) ? b : a));
     } else {
       point = series.find((r) => r.year === +p.effective);
@@ -249,51 +250,34 @@ function policyPoints(rows) {
 }
 
 function renderLegend(shown, bases) {
-  const legend = document.getElementById("legend");
   const items = shown.map((s) => {
-    const span = document.createElement("span");
     const base = bases.get(s.id);
-    span.innerHTML = `<span class="swatch" style="background:${slotColor(state.slots.get(s.id))};border-color:transparent"></span>${s.label}`
-      + (base && base !== 2020 ? ` <small>(base ${base})</small>` : "");
-    return span;
+    return el("span", {}, `<span class="swatch" style="background:${slotColor(state.slots.get(s.id))};border-color:transparent"></span>${s.label}`
+      + (base && base !== g.range[0] ? ` <small>(base ${base})</small>` : ""));
   });
-  if (state.showEvents) items.push(Object.assign(document.createElement("span"), {innerHTML: '<span class="event-n">1</span> Release (key below the chart)'}));
-  if (state.showPolicies) items.push(Object.assign(document.createElement("span"), {innerHTML: "<span>◇</span> Policy (click for details)"}));
-  legend.replaceChildren(...items);
+  if (state.showEvents) items.push(el("span", {}, '<span class="event-n">1</span> Release (key below)'));
+  if (state.showPolicies) items.push(el("span", {}, "<span>◇</span> Policy (click for details)"));
+  g.legend.replaceChildren(...items);
 }
 
 function renderEventKey() {
   const host = document.getElementById("events-key");
   if (!state.showEvents) { host.replaceChildren(); return; }
   const fmt = d3.timeFormat("%b %-d, %Y");
-  host.replaceChildren(...events.map((e) => {
-    const li = document.createElement("li");
-    li.innerHTML = `<span class="event-n">${e.n}</span> `
-      + e.items.map((i) => `<a href="${i.source_url}">${i.label}</a> (${fmt(i.date)})`).join("; ");
-    return li;
-  }));
+  host.replaceChildren(...events.map((e) => el("li", {},
+    `<span class="event-n">${e.n}</span> ` + e.items.map((i) => `<a href="${i.source_url}">${i.label}</a> (${fmt(i.date)})`).join("; "))));
 }
 
-function renderTable(shown, rows) {
-  const host = document.getElementById("table");
-  if (!rows.length) { host.replaceChildren(); return; }
-  const table = document.createElement("table");
-  table.className = "data";
-  table.innerHTML = `<thead><tr><th scope="col">Series</th><th scope="col">Period</th><th scope="col">${METRICS[state.metric].label}</th>`
-    + (state.scale === "index" && state.metric !== "rate" ? `<th scope="col">Relative (= 100)</th>` : "")
-    + `<th scope="col">Source</th></tr></thead>`;
-  const body = document.createElement("tbody");
-  for (const r of rows) {
-    const tr = document.createElement("tr");
-    const period = r.kind === "arxiv" ? r.month : r.year;
-    const actual = state.metric === "rate" ? d3.format(".1%")(r.value) : d3.format(",")(r[state.metric]);
-    tr.innerHTML = `<td>${r.label}</td><td>${period}</td><td>${actual}</td>`
-      + (state.scale === "index" && state.metric !== "rate" ? `<td>${d3.format(".0f")(r.value)}</td>` : "")
-      + `<td>${r.source ? `<a href="${r.source}">source</a>` : r.kind === "arxiv" ? "arXiv API" : state.metric === "accepted" ? "DBLP" : ""}</td>`;
-    body.append(tr);
-  }
-  table.append(body);
-  host.replaceChildren(table);
+function renderTable(rows) {
+  if (!rows.length) { g.table.replaceChildren(el("p", {className: "note"}, "Select a venue to see its data.")); return; }
+  const relative = state.scale === "index" && state.metric !== "rate";
+  g.table.replaceChildren(tableFrom([
+    {key: "label", label: "Series"},
+    {key: "year", label: "Period", format: (v, r) => (r.kind === "arxiv" ? r.month : v)},
+    {key: state.metric, label: METRICS[state.metric].label, format: (v) => (state.metric === "rate" ? d3.format(".1%")(v) : d3.format(",")(v))},
+    ...(relative ? [{key: "value", label: `Relative (${g.range[0]} = 100)`, format: d3.format(".0f")}] : []),
+    {key: "source", label: "Source", format: (v, r) => (v ? `<a href="${v}">source</a>` : r.kind === "arxiv" ? "arXiv API" : state.metric === "accepted" ? "DBLP" : "")},
+  ], rows));
 }
 
 function renderPolicies(shown) {
@@ -301,19 +285,13 @@ function renderPolicies(shown) {
   const relevant = policies.filter((p) => ids.has(p.venue === "arXiv (CS)" ? "arxiv:cs" : p.venue));
   const host = document.getElementById("policies");
   if (!relevant.length) {
-    host.replaceChildren(Object.assign(document.createElement("p"), {className: "note", textContent: "No policies recorded for the selected venues."}));
+    host.replaceChildren(el("p", {className: "note"}, "No policies recorded for the selected venues."));
     return;
   }
-  host.replaceChildren(...relevant.sort((a, b) => a.effective.localeCompare(b.effective)).map((p) => {
-    const card = document.createElement("article");
-    card.className = "card";
-    card.id = p.anchor;
-    card.innerHTML = `<h3>${p.venue} · ${p.effective} <span class="tag">${p.category}</span></h3>
-      <p>${p.policy}</p>
-      ${p.metric ? `<p><strong>Measured:</strong> ${p.metric}${p.metric_source ? ` (${p.metric_source})` : ""}</p>` : ""}
-      <p class="note"><a href="${p.source_url}">Source</a> · ${p.status}</p>`;
-    return card;
-  }));
+  host.replaceChildren(...relevant.sort((a, b) => a.effective.localeCompare(b.effective)).map((p) => el("article",
+    {className: "card", id: p.anchor},
+    `<h3>${p.venue} · ${p.effective} <span class="tag">${p.category}</span></h3>
+     <p>${p.policy}</p>
+     ${p.metric ? `<p><strong>Measured:</strong> ${p.metric}${p.metric_source ? ` (${p.metric_source})` : ""}</p>` : ""}
+     <p class="note"><a href="${p.source_url}">Source</a> · ${p.status}</p>`)));
 }
-
-addEventListener("resize", () => render());
