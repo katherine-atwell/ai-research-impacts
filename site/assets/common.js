@@ -4,6 +4,7 @@
 const PAGES = [
   ["index.html", "Overview"],
   ["venues.html", "By Venue"],
+  ["authors.html", "Authors"],
   ["peer-review.html", "Peer review"],
   ["policies.html", "Policies"],
   ["publications.html", "Publications"],
@@ -24,7 +25,7 @@ export function renderChrome() {
     </nav>`;
   const footer = document.getElementById("site-footer");
   footer.className = "footer";
-  footer.innerHTML = `Data: DBLP, arXiv, OpenReview, and the venues' own published figures. Charts show timing, not cause.
+  footer.innerHTML = `Data: DBLP, arXiv, OpenReview, OpenAlex, and the venues' own published figures. Charts show timing, not cause.
     By <a href="https://katherine-atwell.github.io/">Katherine Atwell</a> ·
     code and data on <a href="https://github.com/katherine-atwell/ai-research-impacts">GitHub</a> ·
     <a href="data-sources.html">data sources</a>.`;

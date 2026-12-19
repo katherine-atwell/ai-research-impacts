@@ -37,6 +37,9 @@
       <h2 id="ds-arxiv">arXiv</h2>
       <p>Monthly counts of new papers in each category, from the <a href="https://info.arxiv.org/help/api/index.html">arXiv API</a>. A paper counts toward a category if listed there as primary or cross-list, and toward the month of its first version.</p>
 
+      <h2 id="ds-authors">Authors by sector</h2>
+      <p>Author affiliations from <a href="https://openalex.org/">OpenAlex</a>, pulled with <code>scripts/fetch_affiliations.py</code>. Each author on each paper is one slot, sorted by the institution type OpenAlex gives their affiliation: education is academia, government is government, company is industry, and anything else (nonprofits, hospitals, research facilities) is "other". An author with several affiliations is split evenly between them, and one with none is counted as "no affiliation listed". OpenAlex's paper count for each venue-year is compared with the DBLP count, and years that differ by more than 20% to 30% (for example UIST, whose OpenAlex source also holds posters and demos) are left out. ACL 2021 and NAACL 2020 and 2023 are missing because OpenAlex has no matching source records. Findings papers may be included for ACL and NAACL.</p>
+
       <h2>Definitions</h2>
       <ul>
         <li><strong>Main track.</strong> Findings, workshops, demos, extended abstracts and position papers are excluded (Findings appear as their own series). NeurIPS excludes its Datasets and Benchmarks track.</li>

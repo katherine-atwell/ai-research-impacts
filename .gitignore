@@ -7,3 +7,6 @@ __pycache__/
 # Raw downloads; only derived counts are committed
 raw/
 _site/
+
+# API keys
+.env

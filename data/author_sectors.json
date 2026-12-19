@@ -1,0 +1,547 @@
+{
+ "venues": {
+  "NeurIPS": {
+   "2020": {
+    "papers": 1866,
+    "dblp_papers": 1898,
+    "author_slots": 7657,
+    "shares": {
+     "academia": 0.6802,
+     "government": 0.0106,
+     "industry": 0.208,
+     "other": 0.0659,
+     "unknown": 0.0353
+    }
+   },
+   "2021": {
+    "papers": 2272,
+    "dblp_papers": 2334,
+    "author_slots": 9662,
+    "shares": {
+     "academia": 0.6779,
+     "government": 0.0136,
+     "industry": 0.19,
+     "other": 0.0647,
+     "unknown": 0.0537
+    }
+   },
+   "2022": {
+    "papers": 2796,
+    "dblp_papers": 2671,
+    "author_slots": 13034,
+    "shares": {
+     "academia": 0.6463,
+     "government": 0.0112,
+     "industry": 0.176,
+     "other": 0.0731,
+     "unknown": 0.0934
+    }
+   },
+   "2023": {
+    "papers": 3511,
+    "dblp_papers": 3218,
+    "author_slots": 17565,
+    "shares": {
+     "academia": 0.6612,
+     "government": 0.011,
+     "industry": 0.1535,
+     "other": 0.0777,
+     "unknown": 0.0966
+    }
+   },
+   "2024": {
+    "papers": 4319,
+    "dblp_papers": 4035,
+    "author_slots": 23908,
+    "shares": {
+     "academia": 0.6996,
+     "government": 0.0118,
+     "industry": 0.1286,
+     "other": 0.0825,
+     "unknown": 0.0775
+    }
+   },
+   "2025": {
+    "papers": 5819,
+    "dblp_papers": 5326,
+    "author_slots": 34178,
+    "shares": {
+     "academia": 0.7539,
+     "government": 0.0153,
+     "industry": 0.125,
+     "other": 0.0509,
+     "unknown": 0.0549
+    }
+   }
+  },
+  "ICML": {
+   "2020": {
+    "papers": 1044,
+    "dblp_papers": 1085,
+    "author_slots": 4069,
+    "shares": {
+     "academia": 0.6821,
+     "government": 0.0082,
+     "industry": 0.217,
+     "other": 0.057,
+     "unknown": 0.0356
+    }
+   },
+   "2021": {
+    "papers": 1036,
+    "dblp_papers": 1183,
+    "author_slots": 4297,
+    "shares": {
+     "academia": 0.6631,
+     "government": 0.0075,
+     "industry": 0.2144,
+     "other": 0.066,
+     "unknown": 0.0491
+    }
+   },
+   "2022": {
+    "papers": 1126,
+    "dblp_papers": 1234,
+    "author_slots": 4905,
+    "shares": {
+     "academia": 0.6727,
+     "government": 0.0107,
+     "industry": 0.1985,
+     "other": 0.0693,
+     "unknown": 0.0487
+    }
+   },
+   "2023": {
+    "papers": 1682,
+    "dblp_papers": 1828,
+    "author_slots": 7489,
+    "shares": {
+     "academia": 0.6685,
+     "government": 0.008,
+     "industry": 0.1842,
+     "other": 0.0798,
+     "unknown": 0.0596
+    }
+   },
+   "2024": {
+    "papers": 2421,
+    "dblp_papers": 2610,
+    "author_slots": 11978,
+    "shares": {
+     "academia": 0.691,
+     "government": 0.0118,
+     "industry": 0.1527,
+     "other": 0.0808,
+     "unknown": 0.0636
+    }
+   },
+   "2025": {
+    "papers": 3002,
+    "dblp_papers": 3257,
+    "author_slots": 15708,
+    "shares": {
+     "academia": 0.6979,
+     "government": 0.0136,
+     "industry": 0.1463,
+     "other": 0.0694,
+     "unknown": 0.0728
+    }
+   }
+  },
+  "ICLR": {
+   "2020": {
+    "papers": 654,
+    "dblp_papers": 687,
+    "author_slots": 2887,
+    "shares": {
+     "academia": 0.618,
+     "government": 0.0078,
+     "industry": 0.2748,
+     "other": 0.0516,
+     "unknown": 0.0478
+    }
+   },
+   "2021": {
+    "papers": 830,
+    "dblp_papers": 860,
+    "author_slots": 3646,
+    "shares": {
+     "academia": 0.6159,
+     "government": 0.0067,
+     "industry": 0.2436,
+     "other": 0.0718,
+     "unknown": 0.062
+    }
+   },
+   "2022": {
+    "papers": 945,
+    "dblp_papers": 1094,
+    "author_slots": 4433,
+    "shares": {
+     "academia": 0.5118,
+     "government": 0.0094,
+     "industry": 0.2112,
+     "other": 0.0574,
+     "unknown": 0.2102
+    }
+   },
+   "2023": {
+    "papers": 1366,
+    "dblp_papers": 1573,
+    "author_slots": 6663,
+    "shares": {
+     "academia": 0.5209,
+     "government": 0.006,
+     "industry": 0.1819,
+     "other": 0.0677,
+     "unknown": 0.2236
+    }
+   },
+   "2024": {
+    "papers": 2185,
+    "dblp_papers": 2260,
+    "author_slots": 11616,
+    "shares": {
+     "academia": 0.6595,
+     "government": 0.0103,
+     "industry": 0.1876,
+     "other": 0.0733,
+     "unknown": 0.0693
+    }
+   },
+   "2025": {
+    "papers": 3489,
+    "dblp_papers": 3704,
+    "author_slots": 20049,
+    "shares": {
+     "academia": 0.6691,
+     "government": 0.0113,
+     "industry": 0.1617,
+     "other": 0.0726,
+     "unknown": 0.0852
+    }
+   },
+   "2026": {
+    "papers": 4723,
+    "dblp_papers": 5351,
+    "author_slots": 29327,
+    "shares": {
+     "academia": 0.6741,
+     "government": 0.0127,
+     "industry": 0.1614,
+     "other": 0.0695,
+     "unknown": 0.0823
+    }
+   }
+  },
+  "ACL": {
+   "2020": {
+    "papers": 778,
+    "dblp_papers": 778,
+    "author_slots": 3319,
+    "shares": {
+     "academia": 0.5937,
+     "government": 0.0133,
+     "industry": 0.2093,
+     "other": 0.075,
+     "unknown": 0.1088
+    }
+   },
+   "2022": {
+    "papers": 700,
+    "dblp_papers": 700,
+    "author_slots": 3253,
+    "shares": {
+     "academia": 0.6467,
+     "government": 0.0117,
+     "industry": 0.1906,
+     "other": 0.0646,
+     "unknown": 0.0864
+    }
+   },
+   "2023": {
+    "papers": 1248,
+    "dblp_papers": 1074,
+    "author_slots": 6525,
+    "shares": {
+     "academia": 0.6295,
+     "government": 0.0125,
+     "industry": 0.1981,
+     "other": 0.0562,
+     "unknown": 0.1038
+    }
+   },
+   "2024": {
+    "papers": 1029,
+    "dblp_papers": 932,
+    "author_slots": 5974,
+    "shares": {
+     "academia": 0.6178,
+     "government": 0.013,
+     "industry": 0.1154,
+     "other": 0.0607,
+     "unknown": 0.1932
+    }
+   },
+   "2025": {
+    "papers": 1958,
+    "dblp_papers": 1699,
+    "author_slots": 12318,
+    "shares": {
+     "academia": 0.6045,
+     "government": 0.012,
+     "industry": 0.112,
+     "other": 0.0578,
+     "unknown": 0.2137
+    }
+   },
+   "2026": {
+    "papers": 2640,
+    "dblp_papers": 2296,
+    "author_slots": 17086,
+    "shares": {
+     "academia": 0.5845,
+     "government": 0.0119,
+     "industry": 0.111,
+     "other": 0.0462,
+     "unknown": 0.2464
+    }
+   }
+  },
+  "EMNLP": {
+   "2020": {
+    "papers": 759,
+    "dblp_papers": 752,
+    "author_slots": 3302,
+    "shares": {
+     "academia": 0.5929,
+     "government": 0.0092,
+     "industry": 0.2295,
+     "other": 0.0634,
+     "unknown": 0.1051
+    }
+   },
+   "2021": {
+    "papers": 846,
+    "dblp_papers": 847,
+    "author_slots": 3800,
+    "shares": {
+     "academia": 0.6495,
+     "government": 0.0136,
+     "industry": 0.1941,
+     "other": 0.0652,
+     "unknown": 0.0776
+    }
+   },
+   "2022": {
+    "papers": 891,
+    "dblp_papers": 828,
+    "author_slots": 4519,
+    "shares": {
+     "academia": 0.5939,
+     "government": 0.0107,
+     "industry": 0.2165,
+     "other": 0.0559,
+     "unknown": 0.123
+    }
+   },
+   "2023": {
+    "papers": 1121,
+    "dblp_papers": 1047,
+    "author_slots": 5634,
+    "shares": {
+     "academia": 0.6744,
+     "government": 0.0132,
+     "industry": 0.1462,
+     "other": 0.0576,
+     "unknown": 0.1086
+    }
+   },
+   "2024": {
+    "papers": 1389,
+    "dblp_papers": 1268,
+    "author_slots": 7647,
+    "shares": {
+     "academia": 0.6189,
+     "government": 0.0154,
+     "industry": 0.1203,
+     "other": 0.0559,
+     "unknown": 0.1895
+    }
+   },
+   "2025": {
+    "papers": 2000,
+    "dblp_papers": 1809,
+    "author_slots": 11415,
+    "shares": {
+     "academia": 0.5921,
+     "government": 0.0134,
+     "industry": 0.1247,
+     "other": 0.0516,
+     "unknown": 0.2182
+    }
+   },
+   "2026": {
+    "papers": 2917,
+    "dblp_papers": 2704,
+    "author_slots": 17734,
+    "shares": {
+     "academia": 0.6575,
+     "government": 0.0137,
+     "industry": 0.1321,
+     "other": 0.0507,
+     "unknown": 0.146
+    }
+   }
+  },
+  "NAACL": {
+   "2021": {
+    "papers": 515,
+    "dblp_papers": 476,
+    "author_slots": 2283,
+    "shares": {
+     "academia": 0.6253,
+     "government": 0.0062,
+     "industry": 0.2278,
+     "other": 0.0474,
+     "unknown": 0.0933
+    }
+   },
+   "2022": {
+    "papers": 481,
+    "dblp_papers": 442,
+    "author_slots": 2305,
+    "shares": {
+     "academia": 0.5907,
+     "government": 0.0107,
+     "industry": 0.232,
+     "other": 0.0538,
+     "unknown": 0.1128
+    }
+   },
+   "2024": {
+    "papers": 662,
+    "dblp_papers": 562,
+    "author_slots": 3389,
+    "shares": {
+     "academia": 0.5798,
+     "government": 0.0112,
+     "industry": 0.155,
+     "other": 0.0625,
+     "unknown": 0.1915
+    }
+   },
+   "2025": {
+    "papers": 902,
+    "dblp_papers": 718,
+    "author_slots": 5016,
+    "shares": {
+     "academia": 0.596,
+     "government": 0.0115,
+     "industry": 0.1191,
+     "other": 0.0483,
+     "unknown": 0.2251
+    }
+   }
+  },
+  "CHI": {
+   "2020": {
+    "papers": 758,
+    "dblp_papers": 758,
+    "author_slots": 3559,
+    "shares": {
+     "academia": 0.8717,
+     "government": 0.0108,
+     "industry": 0.0611,
+     "other": 0.0261,
+     "unknown": 0.0303
+    }
+   },
+   "2021": {
+    "papers": 742,
+    "dblp_papers": 745,
+    "author_slots": 3441,
+    "shares": {
+     "academia": 0.8285,
+     "government": 0.0076,
+     "industry": 0.0788,
+     "other": 0.0578,
+     "unknown": 0.0273
+    }
+   },
+   "2022": {
+    "papers": 631,
+    "dblp_papers": 637,
+    "author_slots": 2949,
+    "shares": {
+     "academia": 0.8472,
+     "government": 0.0066,
+     "industry": 0.0835,
+     "other": 0.0414,
+     "unknown": 0.0214
+    }
+   },
+   "2023": {
+    "papers": 877,
+    "dblp_papers": 879,
+    "author_slots": 4300,
+    "shares": {
+     "academia": 0.8274,
+     "government": 0.0075,
+     "industry": 0.0815,
+     "other": 0.0581,
+     "unknown": 0.0256
+    }
+   },
+   "2024": {
+    "papers": 1052,
+    "dblp_papers": 1057,
+    "author_slots": 5439,
+    "shares": {
+     "academia": 0.8614,
+     "government": 0.0062,
+     "industry": 0.0595,
+     "other": 0.0474,
+     "unknown": 0.0256
+    }
+   },
+   "2025": {
+    "papers": 1232,
+    "dblp_papers": 1249,
+    "author_slots": 6124,
+    "shares": {
+     "academia": 0.8623,
+     "government": 0.0078,
+     "industry": 0.053,
+     "other": 0.0519,
+     "unknown": 0.025
+    }
+   },
+   "2026": {
+    "papers": 1683,
+    "dblp_papers": 1702,
+    "author_slots": 8545,
+    "shares": {
+     "academia": 0.8761,
+     "government": 0.0077,
+     "industry": 0.0405,
+     "other": 0.0491,
+     "unknown": 0.0266
+    }
+   }
+  }
+ },
+ "source": "OpenAlex (api.openalex.org), institution types of each author's affiliations",
+ "built_at": "2026-12-19T19:41:23+00:00",
+ "dropped_venue_years": [
+  "NeurIPS 2026",
+  "ICML 2026",
+  "UIST 2020",
+  "UIST 2021",
+  "UIST 2022",
+  "UIST 2023",
+  "UIST 2024",
+  "UIST 2025",
+  "UIST 2026"
+ ]
+}
