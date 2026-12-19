@@ -487,10 +487,3 @@ table.data th:first-child, table.data td:first-child { text-align: left; }
 }
 .chart-tip strong { display: block; color: var(--heading); }
 .chart-tip[hidden] { display: none; }
-
-/* ?debug panel for line-chart hover (see lineHover in grapher.js) */
-.hover-debug {
-  position: fixed; right: 12px; bottom: 12px; z-index: 50; margin: 0; padding: 8px 10px;
-  background: #1f1530; color: #f3e8ff; font: 11px/1.5 ui-monospace, Menlo, monospace;
-  border-radius: 6px; pointer-events: none;
-}
